@@ -2,6 +2,12 @@
 
 IncidentDesk serves developers investigating performance or availability failures in services running as local processes. The product outcome is a traceable path from symptom, to scoped evidence, to an approved intervention, to a bounded business check. A high-quality reproducible user report is more useful than an unmeasured feature count.
 
+## v0.5 local team pilot
+
+One operator runs IncidentDesk on a workstation and registers authorized local services. Verify that a peak in requests produces bounded admission and usable retry behavior, a private backup can be checked before a rollback, and a storage upgrade preserves retrieval quality on the frozen holdout. Record latency and ordered hits at the existing index limit before increasing it. See the [v0.5 verification record](docs/release/v0.5-verification.md).
+
+For a shared team deployment, first specify identity, project membership, approval authority and audit export. Then test authorization on every read and write, isolate per-project data and provider egress, and verify expiry and fencing before enabling independent workers. Pilot with real alerts and independent reviewers to measure ambiguous diagnoses, mistaken interventions and verified recovery.
+
 ## v0.3 engineering beta gate
 
 A release must meet all applicable checks below. Workflow files or planned functionality do not count as evidence of a passing run.

@@ -57,6 +57,54 @@ async def test_submit_is_durable_and_idempotency_is_enforced(api):
 
 
 @pytest.mark.asyncio
+async def test_queue_admission_is_atomic_and_retries_preserve_identity(tmp_path):
+    settings = Settings(_env_file=None, api_key=None, local_dir=tmp_path, max_queued_runs=1)
+    app = create_app(settings)
+    repo = app.state.repository
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1"
+        ) as client,
+    ):
+        keys = [f"parallel-{i}" for i in range(6)]
+        replies = await asyncio.gather(*(submit(client, key=key) for key in keys))
+        assert sorted(reply.status_code for reply in replies) == [202] + [429] * 5
+        index = next(i for i, reply in enumerate(replies) if reply.status_code == 202)
+        run_id = replies[index].json()["id"]
+        rejected = next(i for i in range(len(keys)) if i != index)
+        assert replies[rejected].headers["Retry-After"] == "2"
+        assert replies[rejected].json()["code"] == "queue_full"
+        assert len(await repo.list_runs()) == len(await repo.pending_commands()) == 1
+        retry = await submit(client, key=keys[index])
+        assert retry.status_code == 202 and retry.json()["id"] == run_id
+        assert (
+            await submit(
+                client, key=keys[index], data=REQUEST | {"question": "A different question"}
+            )
+        ).status_code == 409
+
+        metrics = await client.get("/metrics")
+        assert metrics.status_code == 200
+        assert 'incidentdesk_runs{state="queued"} 1.0' in metrics.text
+        assert "incidentdesk_queue_capacity 1.0" in metrics.text
+        assert "incidentdesk_worker_ready 0.0" in metrics.text
+        assert all(
+            value not in metrics.text for value in (run_id, REQUEST["question"], str(tmp_path))
+        )
+        assert (
+            await client.get("/metrics", headers={"host": "outside.example"})
+        ).status_code == 403
+
+        assert await repo.claim_run(run_id, "test-owner")
+        retried = await submit(client, key=keys[rejected])
+        assert retried.status_code == 202 and retried.json()["id"] != run_id
+        metrics = await client.get("/metrics")
+        assert 'incidentdesk_runs{state="running"} 1.0' in metrics.text
+        assert 'incidentdesk_runs{state="queued"} 1.0' in metrics.text
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "changes",
     [

@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sqlite3
 import stat
 import time
@@ -17,6 +18,13 @@ from incident_desk.knowledge.embeddings import EmbeddingUnavailable, LocalEmbedd
 from incident_desk.knowledge.reranker import LocalCrossEncoder, RerankerUnavailable
 from incident_desk.knowledge.retrieval_config import POLICY_VERSION, RetrievalConfig
 from incident_desk.knowledge.store import tokenize
+from incident_desk.knowledge.vectors import (
+    exact_scores,
+    pack_vector,
+    read_vectors,
+    storage_format,
+    unpack_vector,
+)
 from incident_desk.projects import (
     PROJECT_ID,
     ProjectNotFound,
@@ -35,6 +43,7 @@ SOURCE_SCAN_SECONDS = 5.0
 CHUNK_CHARS = 320
 CHUNKER_VERSION = "heading-lines-320-v1"
 RRF_K = 60
+CONTENT_HASH = re.compile(r"[0-9a-f]{64}")
 EXCLUDED = {
     ".git",
     ".local",
@@ -246,6 +255,13 @@ class ProjectKnowledgeStore:
                 CREATE TABLE IF NOT EXISTS embedding_cache (
                     fingerprint TEXT NOT NULL,text_hash TEXT NOT NULL,vector_json TEXT NOT NULL,
                     PRIMARY KEY(fingerprint,text_hash));
+                CREATE TABLE IF NOT EXISTS embedding_cache_f32 (
+                    fingerprint TEXT NOT NULL,text_hash TEXT NOT NULL,vector_blob BLOB NOT NULL,
+                    PRIMARY KEY(fingerprint,text_hash));
+                CREATE TABLE IF NOT EXISTS chunk_vector_keys (
+                    project_id TEXT NOT NULL,chunk_id TEXT NOT NULL,text_hash TEXT NOT NULL,
+                    PRIMARY KEY(project_id,chunk_id),
+                    FOREIGN KEY(chunk_id) REFERENCES chunks(id));
             """)
             connection.commit()
         self.path.chmod(0o600)
@@ -331,30 +347,41 @@ class ProjectKnowledgeStore:
         documents, chunks = _documents(project)
         model = self.embeddings.status()
         indexed = embed and model["state"] == "ready"
-        vectors, reused, encoded, error_code = {}, 0, 0, None
+        new_vectors, reused, encoded, error_code = {}, 0, 0, None
+        chunk_keys = {
+            chunk["id"]: hashlib.sha256(chunk["content"].encode()).hexdigest() for chunk in chunks
+        }
+        contents = {chunk_keys[chunk["id"]]: chunk["content"] for chunk in chunks}
         if indexed:
-            missing, hashes = [], []
-            with self._connect() as connection:
-                for chunk in chunks:
-                    text_hash = hashlib.sha256(chunk["content"].encode()).hexdigest()
-                    old = connection.execute(
-                        "SELECT vector_json FROM embedding_cache "
-                        "WHERE fingerprint=? AND text_hash=?",
-                        (self.embeddings.fingerprint, text_hash),
-                    ).fetchone()
-                    if old:
-                        vectors[text_hash] = json.loads(old[0])
-                        reused += 1
-                    elif text_hash not in hashes:
-                        hashes.append(text_hash)
-                        missing.append(chunk["content"])
+            dimensions = model.get("dimensions")
             try:
-                values = self.embeddings.encode(missing, kind="passage")
-                vectors.update(zip(hashes, values, strict=True))
-                encoded = len(missing)
-            except EmbeddingUnavailable:
+                with self._connect() as connection:
+                    cached = read_vectors(connection, self.embeddings.fingerprint, contents)
+                for key, raw in cached.items():
+                    numbers = unpack_vector(raw, dimensions)
+                    dimensions = len(numbers)
+                    if isinstance(raw, str):
+                        new_vectors[key] = pack_vector(numbers, dimensions)
+            except ValueError:
+                # A corrupt immutable cache entry must not supersede the usable generation.
+                raise ValueError(
+                    "Invalid vector cache; existing knowledge activation preserved"
+                ) from None
+            reused = sum(key in cached for key in chunk_keys.values())
+            missing = [key for key in contents if key not in cached]
+            try:
+                if missing:
+                    values = self.embeddings.encode(
+                        [contents[key] for key in missing], kind="passage"
+                    )
+                    for key, vector in zip(missing, values, strict=True):
+                        new_vectors[key] = pack_vector(vector, dimensions)
+                        if dimensions is None:
+                            dimensions = len(vector)
+                    encoded = len(missing)
+            except (EmbeddingUnavailable, ValueError):
                 indexed, error_code = False, "embedding_inference_failed"
-                vectors = {}
+                new_vectors = {}
         embedding = {
             "fingerprint": self.embeddings.fingerprint,
             "indexed": indexed,
@@ -401,11 +428,17 @@ class ProjectKnowledgeStore:
                     "INSERT OR IGNORE INTO generation_chunks VALUES (?,?,?)",
                     (project.id, generation, chunk["id"]),
                 )
-            for text_hash, vector in vectors.items():
                 connection.execute(
-                    "INSERT OR IGNORE INTO embedding_cache VALUES (?,?,?)",
-                    (self.embeddings.fingerprint, text_hash, canonical(vector)),
+                    "INSERT OR IGNORE INTO chunk_vector_keys VALUES (?,?,?)",
+                    (project.id, chunk["id"], chunk_keys[chunk["id"]]),
                 )
+            connection.executemany(
+                "INSERT OR IGNORE INTO embedding_cache_f32 VALUES (?,?,?)",
+                (
+                    (self.embeddings.fingerprint, text_hash, vector)
+                    for text_hash, vector in new_vectors.items()
+                ),
+            )
             connection.execute(
                 "INSERT INTO active VALUES (?,?) ON CONFLICT(project_id) "
                 "DO UPDATE SET generation=excluded.generation",
@@ -482,42 +515,65 @@ class ProjectKnowledgeStore:
                 )
                 return batch
             manifest = json.loads(row[0])
-            chunks = [
-                json.loads(row[0])
-                for row in connection.execute(
-                    "SELECT c.payload_json FROM generation_chunks g JOIN chunks c "
-                    "ON c.id=g.chunk_id AND c.project_id=g.project_id "
-                    "WHERE g.project_id=? AND g.generation=? ORDER BY c.id",
-                    (project_id, generation),
-                )
-            ]
+            chunk_rows = connection.execute(
+                "SELECT c.id,c.payload_json,k.text_hash FROM generation_chunks g JOIN chunks c "
+                "ON c.id=g.chunk_id AND c.project_id=g.project_id "
+                "LEFT JOIN chunk_vector_keys k ON k.project_id=g.project_id AND k.chunk_id=c.id "
+                "WHERE g.project_id=? AND g.generation=? ORDER BY c.id",
+                (project_id, generation),
+            ).fetchall()
+            chunks = [json.loads(row["payload_json"]) for row in chunk_rows]
             phase_started = time.perf_counter()
             lexical = _lexical(chunks, query)
             lexical_ms = (time.perf_counter() - phase_started) * 1000
             phase_started = time.perf_counter()
             dense = []
-            if mode != "lexical" and chunks:
+            query_embedding_ms = vector_lookup_ms = exact_scoring_ms = 0.0
+            if mode != "lexical" and (chunks or manifest["chunk_ids"]):
                 try:
                     if (
                         not manifest["embedding"]["indexed"]
                         or manifest["embedding"]["fingerprint"] != self.embeddings.fingerprint
                     ):
                         raise EmbeddingUnavailable("Generation has no matching embedding index")
-                    vector = self.embeddings.encode([query], kind="query")[0]
-                    for chunk in chunks:
-                        text_hash = hashlib.sha256(chunk["content"].encode()).hexdigest()
-                        saved = connection.execute(
-                            "SELECT vector_json FROM embedding_cache "
-                            "WHERE fingerprint=? AND text_hash=?",
-                            (self.embeddings.fingerprint, text_hash),
-                        ).fetchone()
-                        if saved is None:
-                            raise EmbeddingUnavailable("Embedding cache is incomplete")
-                        values = json.loads(saved[0])
-                        dense.append(
-                            (chunk["id"], sum(a * b for a, b in zip(vector, values, strict=True)))
-                        )
+                    lookup_started = time.perf_counter()
+                    if [row["id"] for row in chunk_rows] != manifest["chunk_ids"]:
+                        raise ValueError("Vector search generation has incomplete chunks")
+                    keys = []
+                    for row, chunk in zip(chunk_rows, chunks, strict=True):
+                        key = row["text_hash"]
+                        if key is None:
+                            # Generations created by older releases remain searchable.
+                            key = hashlib.sha256(chunk["content"].encode()).hexdigest()
+                        if (
+                            not isinstance(key, str)
+                            or not CONTENT_HASH.fullmatch(key)
+                            or row["id"] != chunk["id"]
+                        ):
+                            raise ValueError("Vector cache key does not match the scoped chunk")
+                        keys.append(key)
+                    cached = read_vectors(connection, self.embeddings.fingerprint, keys)
+                    vector_lookup_ms = (time.perf_counter() - lookup_started) * 1000
+                    if len(cached) != len(set(keys)):
+                        raise EmbeddingUnavailable("Embedding cache is incomplete")
+                    embedding_started = time.perf_counter()
+                    query_vectors = self.embeddings.encode([query], kind="query")
+                    query_embedding_ms = (time.perf_counter() - embedding_started) * 1000
+                    if len(query_vectors) != 1:
+                        raise ValueError("Expected one query embedding")
+                    score_started = time.perf_counter()
+                    matched, backend = exact_scores(cached, query_vectors[0])
+                    dense = [
+                        (chunk["id"], matched[key]) for chunk, key in zip(chunks, keys, strict=True)
+                    ]
                     dense.sort(key=lambda pair: (-pair[1], pair[0]))
+                    exact_scoring_ms = (time.perf_counter() - score_started) * 1000
+                    batch["retrieval"]["vector_execution"] = {
+                        "backend": backend,
+                        "storage_format": storage_format(cached),
+                        "unique_vectors": len(cached),
+                        "dimensions": len(query_vectors[0]),
+                    }
                 except (EmbeddingUnavailable, ValueError):
                     batch.update(
                         status="degraded",
@@ -699,6 +755,9 @@ class ProjectKnowledgeStore:
             stage_timings_ms={
                 "lexical": round(lexical_ms, 3),
                 "dense": round(dense_ms, 3),
+                "query_embedding": round(query_embedding_ms, 3),
+                "vector_lookup": round(vector_lookup_ms, 3),
+                "exact_scoring": round(exact_scoring_ms, 3),
                 "fusion": round(fusion_ms, 3),
                 "reranker": rerank_meta["latency_ms"],
                 "selection": round((time.perf_counter() - selection_started) * 1000, 3),

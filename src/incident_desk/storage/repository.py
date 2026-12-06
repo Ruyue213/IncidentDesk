@@ -149,6 +149,10 @@ class NotFound(LookupError):
     """A requested run or snapshot does not exist."""
 
 
+class QueueFull(RuntimeError):
+    """A new run cannot be admitted until the durable queue has capacity."""
+
+
 def canonical(value: dict) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -181,6 +185,9 @@ class Repository:
         # Serialize both the conditional schema checks and their ALTER statements.
         async with self._write() as connection:
             await connection.run_sync(metadata.create_all)
+            await connection.exec_driver_sql(
+                "CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status)"
+            )
             columns = (await connection.exec_driver_sql("PRAGMA table_info(runs)")).all()
             if "active_started_at" not in {column[1] for column in columns}:
                 await connection.exec_driver_sql(
@@ -328,7 +335,7 @@ class Repository:
             result["action_receipt"].pop("result_json", None)
         return result
 
-    async def create_run(self, request: dict, key: str):
+    async def create_run(self, request: dict, key: str, *, max_queued: int | None = None):
         if not isinstance(key, str) or not key.strip() or len(key) > 200:
             raise ValueError("Idempotency-Key must have 1–200 nonempty characters")
         request = RunInput.model_validate(request).model_dump(mode="json")
@@ -343,6 +350,19 @@ class Repository:
                 if existing["request_json"] != encoded:
                     raise Conflict("Idempotency-Key was already used with different parameters")
                 return await self._public(connection, existing), False
+            if max_queued is not None:
+                if max_queued < 1:
+                    raise ValueError("Queue limit must be positive")
+                saturated = (
+                    await connection.execute(
+                        select(runs.c.id)
+                        .where(runs.c.status == "QUEUED")
+                        .limit(1)
+                        .offset(max_queued - 1)
+                    )
+                ).scalar_one_or_none()
+                if saturated is not None:
+                    raise QueueFull("Diagnostic queue is full; retry after a task starts")
             run_id = str(uuid.uuid4())
             stamp = now()
             await connection.execute(
@@ -498,7 +518,9 @@ class Repository:
             counts = dict(
                 (
                     await connection.execute(
-                        select(runs.c.status, func.count()).group_by(runs.c.status)
+                        select(runs.c.status, func.count())
+                        .where(runs.c.status.in_(("QUEUED", "RUNNING", "WAITING_APPROVAL")))
+                        .group_by(runs.c.status)
                     )
                 ).all()
             )

@@ -14,12 +14,12 @@ IncidentDesk connects an agent to a service you own: local logs, health checks, 
 
 Requirements: Python **3.12**, macOS or Linux, and `ps`. Windows is unsupported. The release wheel includes the built web interface and explicitly labeled synthetic fixtures; Node.js is needed only when building from source.
 
-Download the wheel and `incidentdesk-constraints.txt` from this repository's **Releases → Assets**, place them together, then install in an isolated environment. Constraints preserve the dependency versions used for release checks:
+Build the v0.5.0b1 wheel and export `incidentdesk-constraints.txt` using the source commands below, or use matching release assets when available. Place both files together and install in a dedicated environment:
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.4.0b1-py3-none-any.whl
+python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.5.0b1-py3-none-any.whl
 incidentdesk doctor
 incidentdesk serve
 ```
@@ -47,7 +47,7 @@ Knowledge is scoped to a registered project and explicitly selected Markdown/tex
 Retrieval supports lexical BM25, local dense cosine search, and hybrid reciprocal-rank fusion. The optional dense model is `intfloat/multilingual-e5-small`, fixed to revision `fd1525a9fd15316a2d503bf26ab031a61d056e98`, with 384-dimensional normalized vectors and E5 query/passage prefixes. Inference stays local and does not download weights on demand. Install it explicitly:
 
 ```sh
-python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.4.0b1-py3-none-any.whl[rag]'
+python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.5.0b1-py3-none-any.whl[rag]'
 incidentdesk embeddings status
 incidentdesk embeddings download
 ```
@@ -66,6 +66,10 @@ incidentdesk reranker download
 The model scores each query and candidate passage together. Scoring runs in a bounded local process and falls back to the original ranking when the model is missing, busy, or exceeds its deadline. It is opt-in. The task's local retrieval record retains candidate ranks and scores without candidate text. See [the frozen reranking protocol](evals/retrieval-v2/README.md).
 
 The worker runs two tasks concurrently by default. Set `INCIDENT_DESK_WORKER_CONCURRENCY` to 1–8 before starting the worker. The UI shows the running, queued and waiting-for-approval counts. A single process owns the local queue, and approved changes to the same project run one at a time.
+
+The API and CLI admit up to 100 queued tasks by default. Set `INCIDENT_DESK_MAX_QUEUED_RUNS` on the submitting process to adjust the limit. New API submissions at capacity receive HTTP 429 with `Retry-After`. An accepted idempotency key still retrieves the original task. The loopback `/metrics` endpoint exposes aggregate queue counts, capacity and worker readiness. The backup verifier checks the archive offline and reports same-version restore compatibility.
+
+Dense retrieval batch-reads binary vectors from SQLite and computes exact scores in a matrix when NumPy is available. Older JSON caches remain readable. Explicitly rebuilding an unchanged knowledge index can prepare the binary data by reusing existing embeddings.
 
 When a real-project task ends, run the saved read-only business check from its **Operator review and business outcome** panel. The result is saved to the task as evidence. Record diagnosis and recovery assessments separately, with the relevant citations. You can download local aggregate counts with annotation coverage and attempts from the same panel.
 
@@ -92,6 +96,7 @@ API keys stay in backend-only versioned files with user-only permissions; they a
 ```sh
 incidentdesk stop
 incidentdesk backup --archive /absolute/private-backups/incidentdesk.zip
+incidentdesk verify-backup --archive /absolute/private-backups/incidentdesk.zip
 incidentdesk restore --archive /absolute/private-backups/incidentdesk.zip
 incidentdesk start
 ```
@@ -117,7 +122,7 @@ uv run --frozen --extra rag pytest -q
 npm test --prefix frontend
 uv build --out-dir dist
 uv export --frozen --all-extras --no-dev --no-emit-project --no-hashes --output-file dist/incidentdesk-constraints.txt
-uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.4.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
+uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.5.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
 ```
 
 The release check creates a fresh virtual environment and unrelated working directory, installs the wheel, serves its bundled UI, registers a synthetic project, completes a scripted task, and verifies stop/backup/restore. It does not call a provider or touch an existing service. CI performs offline-model checks on Linux and macOS; paid model validation and target-specific service integration are separate, explicit checks. An unexecuted CI workflow is not evidence that a platform passed.

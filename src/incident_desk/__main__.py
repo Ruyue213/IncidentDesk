@@ -41,7 +41,9 @@ async def execute(args, settings):
             payload = request_for(args.incident)
             if args.ticket:
                 payload["question"] += " 请创建人工交接工单。"
-            run, created = await repository.create_run(payload, args.key or str(uuid.uuid4()))
+            run, created = await repository.create_run(
+                payload, args.key or str(uuid.uuid4()), max_queued=settings.max_queued_runs
+            )
             print(json.dumps({"created": created, "run": run}, ensure_ascii=False, indent=2))
         elif args.command == "status":
             result = (
@@ -125,6 +127,8 @@ def main(*, service_defaults=False):
         command = commands.add_parser(action, help="maintain private stopped runtime state")
         command.add_argument("--archive", type=Path, required=True)
         command.add_argument("--replace", action="store_true")
+    verify = commands.add_parser("verify-backup", help="check a backup offline without restoring")
+    verify.add_argument("--archive", type=Path, required=True)
     diagnose = commands.add_parser(
         "diagnose", help="read-only development diagnosis; uses paid API"
     )
@@ -132,6 +136,17 @@ def main(*, service_defaults=False):
     diagnose.add_argument("--baseline", action="store_true")
     diagnose.add_argument("--output")
     args = parser.parse_args()
+    if args.command == "verify-backup":
+        from incident_desk.maintenance import verify_backup
+
+        try:
+            result = verify_backup(args.archive)
+        except (OSError, ValueError):
+            raise SystemExit(
+                "Backup verification failed: invalid, corrupted, or unreadable archive"
+            ) from None
+        print(json.dumps(result, indent=2))
+        return
     settings = (
         Settings(_env_file=None, api_key=None)
         if args.command == "worker" and args.offline

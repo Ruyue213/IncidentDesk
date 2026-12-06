@@ -9,8 +9,9 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, generate_latest
 from pydantic import Field
 
 from incident_desk.api.contracts import EventPage, ResumeView, RunPage, RunView
@@ -25,7 +26,7 @@ from incident_desk.projects import ProjectStore
 from incident_desk.runtime_paths import RESOURCE_ROOT
 from incident_desk.schemas import RunInput, StrictModel
 from incident_desk.settings import Settings
-from incident_desk.storage import Conflict, NotFound, Repository
+from incident_desk.storage import Conflict, NotFound, QueueFull, Repository
 from incident_desk.storage.repository import TERMINAL
 
 
@@ -51,7 +52,7 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
         finally:
             await repo.close()
 
-    app = FastAPI(title="IncidentDesk", version="0.4.0b1", lifespan=lifespan)
+    app = FastAPI(title="IncidentDesk", version="0.5.0b1", lifespan=lifespan)
     app.state.repository = repo
     app.include_router(create_model_settings_router(settings, models))
     app.include_router(create_projects_router(settings, projects))
@@ -195,6 +196,48 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
     async def conflict(_request, error):
         return JSONResponse(status_code=409, content={"detail": str(error)})
 
+    @app.exception_handler(QueueFull)
+    async def queue_full(_request, error):
+        return JSONResponse(
+            status_code=429,
+            headers={"Retry-After": "2"},
+            content={"detail": str(error), "code": "queue_full"},
+        )
+
+    @app.get("/metrics", include_in_schema=False)
+    async def metrics():
+        try:
+            counts = await repo.workload_counts()
+        except Exception as error:
+            raise HTTPException(503, "Queue metrics are unavailable") from error
+        registry = CollectorRegistry()
+        jobs = Gauge(
+            "incidentdesk_runs",
+            "Current number of tasks in each nonterminal state",
+            ("state",),
+            registry=registry,
+        )
+        for state, count in (
+            ("queued", counts["queued_count"]),
+            ("running", counts["running_count"]),
+            ("waiting_approval", counts["waiting_approval_count"]),
+        ):
+            jobs.labels(state).set(count)
+        Gauge(
+            "incidentdesk_queue_capacity",
+            "Configured admission limit on queued tasks",
+            registry=registry,
+        ).set(settings.max_queued_runs)
+        Gauge(
+            "incidentdesk_worker_ready",
+            "Whether a fresh ready worker heartbeat exists",
+            registry=registry,
+        ).set(worker_state()["status"] == "ready")
+        return Response(
+            generate_latest(registry),
+            headers={"Content-Type": CONTENT_TYPE_LATEST, "Cache-Control": "no-store"},
+        )
+
     @app.get("/health")
     async def health():
         try:
@@ -305,7 +348,9 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
                     or parent["request"]["mode"] != "live"
                 ):
                     raise HTTPException(422, "Follow-up requires a finished run of this project")
-        run, _created = await repo.create_run(body.model_dump(mode="json"), idempotency_key)
+        run, _created = await repo.create_run(
+            body.model_dump(mode="json"), idempotency_key, max_queued=settings.max_queued_runs
+        )
         return run
 
     @app.get("/api/incidents")

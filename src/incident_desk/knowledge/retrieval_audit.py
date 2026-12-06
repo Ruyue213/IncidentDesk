@@ -83,7 +83,16 @@ def _trace(batch):
         ),
         "stage_timings_ms": _numeric_fields(
             retrieval.get("stage_timings_ms", {}),
-            {"lexical", "dense", "fusion", "reranker", "selection"},
+            {
+                "lexical",
+                "dense",
+                "query_embedding",
+                "vector_lookup",
+                "exact_scoring",
+                "fusion",
+                "reranker",
+                "selection",
+            },
         ),
         "latency_ms": retrieval.get("latency_ms"),
         "candidate_trace_truncated": retrieval.get("candidate_trace_truncated", False),

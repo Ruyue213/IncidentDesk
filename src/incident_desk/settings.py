@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     worker_concurrency: int = Field(
         default=2, ge=1, le=8, validation_alias="INCIDENT_DESK_WORKER_CONCURRENCY"
     )
+    max_queued_runs: int = Field(
+        default=100, ge=1, le=10000, validation_alias="INCIDENT_DESK_MAX_QUEUED_RUNS"
+    )
     # Legacy defaults keep the offline fixtures reproducible. New model profiles
     # have their own, larger defaults and are frozen for each submitted run.
     max_output_tokens: int = Field(default=1500, ge=1, le=16384)

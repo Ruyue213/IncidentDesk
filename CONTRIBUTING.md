@@ -18,7 +18,7 @@ npm test --prefix frontend
 uv run --frozen --extra rag pytest -q
 uv build --out-dir dist
 uv export --frozen --all-extras --no-dev --no-emit-project --no-hashes --output-file dist/incidentdesk-constraints.txt
-uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.3.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
+uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.5.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
 ```
 
 The optional `rag` dependencies enable local embeddings. Keep `--extra rag` on `uv run` when you need them; uv can remove unselected extras. Core tests and CI use injected embeddings and scripted models without downloading weights or calling a paid provider. Actual embedding experiments require an explicitly downloaded fixed model; report model revision, corpus, queries, ranking settings, and results.

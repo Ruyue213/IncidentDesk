@@ -12,12 +12,12 @@ IncidentDesk 连接你授权的本机服务，采集有边界的日志、健康�
 
 需要 **Python 3.12**、macOS 或 Linux 和 `ps`；暂不支持 Windows。发布 wheel 包含网页资源与明确标注的合成案例，安装用户无需 Node.js。
 
-从本仓库 **Releases → Assets** 下载 wheel 和 `incidentdesk-constraints.txt`，放在同一目录后在独立环境安装。constraints 固定发布验收使用的依赖版本：
+按下方源码命令构建 v0.5.0b1 安装包并导出 `incidentdesk-constraints.txt`，也可使用同版本发布的对应文件。将两者放在同一目录后在独立环境安装：
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.4.0b1-py3-none-any.whl
+python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.5.0b1-py3-none-any.whl
 incidentdesk doctor
 incidentdesk serve
 ```
@@ -45,7 +45,7 @@ incidentdesk serve
 支持词法 BM25、本地向量余弦检索与 RRF 融合。可选 embedding 为 `intfloat/multilingual-e5-small`，固定 revision `fd1525a9fd15316a2d503bf26ab031a61d056e98`，使用 384 维归一化向量和 E5 query／passage 前缀。推理不会临时联网下载模型，需要明确安装：
 
 ```sh
-python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.4.0b1-py3-none-any.whl[rag]'
+python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.5.0b1-py3-none-any.whl[rag]'
 incidentdesk embeddings status
 incidentdesk embeddings download
 ```
@@ -64,6 +64,10 @@ incidentdesk reranker download
 在项目设置启用重排后，模型对问题和每个候选片段联合打分。缺模型、资源繁忙或超时会回退到原排名。任务内可查看排序、分数、耗时和降级原因。评测使用[冻结的新语料与验收协议](evals/retrieval-v2/README.md)。
 
 本机 worker 默认可同时处理两个任务，启动前可通过 `INCIDENT_DESK_WORKER_CONCURRENCY` 设置为 1–8。工作台显示执行、排队和待审批数量。同一项目的已批准修改仍串行执行。
+
+API 和命令行默认接收最多 100 个排队任务，可通过提交进程的 `INCIDENT_DESK_MAX_QUEUED_RUNS` 配置。队列满时新请求收到带 `Retry-After` 的 HTTP 429，原请求标识仍可取回已接收任务。回环 `/metrics` 提供队列计数、容量和 worker 就绪状态。备份可离线校验完整性和同版本恢复兼容性。
+
+向量检索从 SQLite 批量读取二进制向量，有 NumPy 时用矩阵运算精确打分。旧 JSON 缓存继续可读。对未变更的知识显式重建索引，可复用原有向量准备二进制数据。
 
 真实项目任务结束后，可在“人工核对与业务结果”中执行固定只读检查。结果会保存为当前任务的引用证据，可据此分别记录诊断结论与业务恢复。页面可下载包含标注覆盖率和恢复尝试分母的本机统计。项目设置还可限制云端来源、禁止云诊断、关闭源码读取或补充脱敏字词。
 
@@ -90,6 +94,7 @@ API Key 位于后端版本化私有文件，仅使用操作系统用户权限保
 ```sh
 incidentdesk stop
 incidentdesk backup --archive /absolute/private-backups/incidentdesk.zip
+incidentdesk verify-backup --archive /absolute/private-backups/incidentdesk.zip
 incidentdesk restore --archive /absolute/private-backups/incidentdesk.zip
 incidentdesk start
 ```
@@ -115,7 +120,7 @@ uv run --frozen --extra rag pytest -q
 npm test --prefix frontend
 uv build --out-dir dist
 uv export --frozen --all-extras --no-dev --no-emit-project --no-hashes --output-file dist/incidentdesk-constraints.txt
-uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.4.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
+uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.5.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
 ```
 
 发布检查在全新虚拟环境与无关工作目录安装 wheel，验证包内网页和静态资源、登记合成项目、完成脚本模型任务，再验证停止与备份／恢复；不调用供应商，不操作已有真实服务。CI 在 Linux 与 macOS 执行无需真实模型的检查。真实付费模型与具体目标服务集成需要另行显式验证；仅编写了 CI 文件不能视为对应平台已经验收。

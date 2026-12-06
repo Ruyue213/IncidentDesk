@@ -18,7 +18,7 @@ import subprocess
 import tempfile
 import uuid
 import zipfile
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
@@ -29,6 +29,8 @@ FORMAT = "incidentdesk-local-state"
 FORMAT_VERSION = 1
 MAX_ARCHIVE_BYTES = 2 * 1024**3
 MAX_FILES = 100000
+# Permit ZIP headers and the manifest above the uncompressed state budget.
+MAX_BACKUP_CONTAINER_BYTES = MAX_ARCHIVE_BYTES + 64 * 1024**2
 
 
 def application_version():
@@ -250,7 +252,7 @@ def backup_state(state, archive):
 def safe_relative(value):
     path = PurePosixPath(value)
     if (
-        not value
+        value in {"", "."}
         or path.is_absolute()
         or ".." in path.parts
         or "\\" in value
@@ -261,7 +263,21 @@ def safe_relative(value):
     return path
 
 
-def unpack_verified(archive, staging):
+def _open_restore_member(staging, path):
+    destination = staging.joinpath(*path.parts)
+    destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    # pathlib's parents=True uses default permissions for intermediate
+    # directories; tighten each one rather than relying on the umask.
+    for directory in destination.parents:
+        directory.chmod(0o700)
+        if directory == staging:
+            break
+    descriptor = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    return os.fdopen(descriptor, "wb")
+
+
+def unpack_verified(archive, staging, *, require_current_version=True):
+    """Validate every archive member, optionally writing to an isolated restore stage."""
     with zipfile.ZipFile(archive) as zipped:
         infos = zipped.infolist()
         names = [item.filename for item in infos]
@@ -277,9 +293,16 @@ def unpack_verified(archive, staging):
         if hashlib.sha256(manifest_bytes).hexdigest().encode() != zipped.read("manifest.sha256"):
             raise ValueError("Backup manifest digest verification failed")
         manifest = json.loads(manifest_bytes)
-        if manifest.get("format") != FORMAT or manifest.get("format_version") != FORMAT_VERSION:
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get("format") != FORMAT
+            or manifest.get("format_version") != FORMAT_VERSION
+        ):
             raise ValueError("Unsupported backup format version")
-        if manifest.get("application_version") != application_version():
+        version = manifest.get("application_version")
+        if not isinstance(version, str) or not 1 <= len(version) <= 128:
+            raise ValueError("Invalid backup application version")
+        if require_current_version and version != application_version():
             raise ValueError(
                 "Backup application version differs; restore with its original release"
             )
@@ -291,39 +314,65 @@ def unpack_verified(archive, staging):
         total = 0
         for relative, expected in files.items():
             path = safe_relative(relative)
+            if any(parent.as_posix() in files for parent in path.parents):
+                raise ValueError("Archive file conflicts with a containing directory")
+            if not isinstance(expected, dict):
+                raise ValueError("Invalid backup file metadata")
             size = expected.get("size")
             if type(size) is not int or size < 0:
                 raise ValueError("Invalid declared file size")
             total += size
             if total > MAX_ARCHIVE_BYTES or zipped.getinfo(f"state/{relative}").file_size != size:
                 raise ValueError("Backup exceeds size limit or contains inconsistent file sizes")
-            destination = staging.joinpath(*path.parts)
-            destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            # pathlib's parents=True uses default permissions for intermediate
-            # directories; tighten each one rather than relying on the umask.
-            for directory in destination.parents:
-                directory.chmod(0o700)
-                if directory == staging:
-                    break
             hasher = hashlib.sha256()
             written = 0
-            descriptor = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
             with (
-                os.fdopen(descriptor, "wb") as output,
                 zipped.open(f"state/{relative}") as incoming,
+                _open_restore_member(staging, path)
+                if staging is not None
+                else nullcontext() as output,
             ):
-                os.fchmod(output.fileno(), 0o600)
+                if output is not None:
+                    os.fchmod(output.fileno(), 0o600)
                 while chunk := incoming.read(1024**2):
                     written += len(chunk)
                     if written > size:
                         raise ValueError("Unpacked file exceeded declared size")
                     hasher.update(chunk)
-                    output.write(chunk)
-                output.flush()
-                os.fsync(output.fileno())
+                    if output is not None:
+                        output.write(chunk)
+                if output is not None:
+                    output.flush()
+                    os.fsync(output.fileno())
             if written != size or hasher.hexdigest() != expected.get("sha256"):
                 raise ValueError("Backup file digest verification failed")
     return manifest
+
+
+def verify_backup(archive: Path) -> dict:
+    """Verify a backup offline without extracting files or accessing live state."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(archive, flags), "rb") as source:
+        info = os.fstat(source.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("Backup verification requires a regular archive file")
+        if info.st_size > MAX_BACKUP_CONTAINER_BYTES:
+            raise ValueError("Backup archive exceeds the container size limit")
+        try:
+            manifest = unpack_verified(source, None, require_current_version=False)
+        except (zipfile.BadZipFile, EOFError, NotImplementedError) as error:
+            raise ValueError("Unreadable backup archive") from error
+    version = application_version()
+    files = manifest["files"]
+    return {
+        "status": "verified",
+        "format_version": manifest["format_version"],
+        "backup_application_version": manifest["application_version"],
+        "current_application_version": version,
+        "same_version_restore_compatible": manifest["application_version"] == version,
+        "file_count": len(files),
+        "payload_bytes": sum(file["size"] for file in files.values()),
+    }
 
 
 def restore_state(state, archive, *, replace=False):

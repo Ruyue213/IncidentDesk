@@ -327,6 +327,12 @@ def test_audit_saves_hashes_and_candidate_metadata_never_query_or_passage(tmp_pa
         "items": [{"id": "one", "content": passage}],
         "retrieval": {
             "phase_counts": {"returned": 1, "query": query},
+            "stage_timings_ms": {
+                "query_embedding": 1.5,
+                "vector_lookup": 2,
+                "exact_scoring": 0.5,
+                "query": query,
+            },
             "reranker": {"truncation": {"query": query}},
             "candidates": {
                 "before_rerank": [
@@ -343,6 +349,11 @@ def test_audit_saves_hashes_and_candidate_metadata_never_query_or_passage(tmp_pa
     }
     saved = audit.record("run-one", query, batch)
     assert saved["query_sha256"] == hashlib.sha256(query.encode()).hexdigest()
+    assert saved["stage_timings_ms"] == {
+        "query_embedding": 1.5,
+        "vector_lookup": 2,
+        "exact_scoring": 0.5,
+    }
     assert audit.for_run("run-two") == []
     encoded = json.dumps(audit.for_run("run-one"))
     assert query not in encoded and passage not in encoded and '"content"' not in encoded

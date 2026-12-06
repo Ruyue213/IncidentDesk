@@ -95,6 +95,7 @@ export default function NewRunDialog({ open, incidents, projects, modelSettings,
       removeStore(localStorage, pendingKey); onSubmitted(run); onClose();
     } catch (failure) {
       setError(failure instanceof ApiError && failure.status === 409 ? '配置版本或提交标识已发生冲突。请核对项目与模型设置后重新提交。'
+        : failure instanceof ApiError && failure.status === 429 ? '诊断队列已满，本次未入队。等待已有任务开始执行后，可保留当前内容重试。'
         : failure instanceof Error ? `${failure.message} 如结果未确认，保留当前内容重试会复用同一请求。` : '提交未确认，请保留当前内容重试。');
     } finally { sending.current = false; setBusy(false); }
   }

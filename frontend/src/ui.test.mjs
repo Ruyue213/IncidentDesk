@@ -74,6 +74,37 @@ test('new tasks default to real project and a 30 minute window, without selectin
   } finally { await browser.close(); }
 });
 
+test('queue saturation preserves the submitted intent for a later retry', async () => {
+  const { browser, page } = await workspace();
+  const submitted = [];
+  try {
+    await page.route('**/api/runs', async (route) => {
+      const request = route.request();
+      if (request.method() !== 'POST') return route.fallback();
+      const body = request.postDataJSON();
+      submitted.push({ key: request.headers()['idempotency-key'], body });
+      if (submitted.length === 1) {
+        return route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, json: { code: 'queue_full' } });
+      }
+      return route.fulfill({ status: 202, json: makeRun({ request: body, status: 'QUEUED', operation: null }) });
+    });
+    await page.getByRole('button', { name: '新建诊断任务', exact: true }).click();
+    const question = '请核对最近服务响应变慢的原因';
+    await page.getByLabel('异常描述').fill(question);
+    const submit = page.getByRole('button', { name: '提交诊断任务', exact: true });
+    await submit.click();
+    await page.getByRole('alert').getByText('诊断队列已满', { exact: false }).waitFor();
+    assert.equal(await page.getByLabel('异常描述').inputValue(), question);
+    await submit.click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.equal(submitted.length, 2);
+    assert.ok(submitted[0].key);
+    assert.deepEqual(submitted[1], submitted[0]);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('saved retrieval and cloud settings are used for project searches', async () => {
   const { browser, page, calls } = await workspace([], {
     route({ path, method, body }) {

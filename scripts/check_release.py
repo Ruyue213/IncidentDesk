@@ -107,6 +107,9 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
             assert json.loads(request("/api/projects"))["items"] == []
             readiness = json.loads(request("/api/readiness"))
             assert readiness["model"]["status"] == "unconfigured", readiness
+            metrics = request("/metrics").decode()
+            assert "incidentdesk_queue_capacity 100.0" in metrics
+            assert "incidentdesk_worker_ready 1.0" in metrics
             assert readiness["worker"]["capacity"] == 2
             reranker = json.loads(run([cli, "reranker", "status"]))
             assert reranker["download_required"] and reranker["local_only"]
@@ -187,6 +190,8 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
         assert not stopped["api_running"] and not stopped["worker_running"]
         archive = root / "private-backup/state.zip"
         run([cli, "backup", "--archive", archive])
+        verified = json.loads(run([cli, "verify-backup", "--archive", archive]))
+        assert verified["status"] == "verified" and verified["same_version_restore_compatible"]
         restored = root / "restored-state"
         run([cli, "--local-dir", restored, "restore", "--archive", archive])
         assert (restored / "app.db").is_file()
@@ -211,6 +216,8 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
             "offline_fixture_run": "SUCCEEDED",
             "start_status_stop": True,
             "backup_restore": True,
+            "backup_integrity_verification": True,
+            "operator_metrics": True,
             "package_state_writes": False,
             "model_api_calls": 0,
         }
