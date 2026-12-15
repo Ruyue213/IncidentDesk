@@ -111,6 +111,10 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
             assert "incidentdesk_queue_capacity 100.0" in metrics
             assert "incidentdesk_worker_ready 1.0" in metrics
             assert readiness["worker"]["capacity"] == 2
+            api = json.loads(request("/openapi.json"))
+            assert api["info"]["version"] == doctor["version"]
+            for path, method in (("center", "get"), ("relation", "post"), ("feedback", "post")):
+                assert method in api["paths"]["/api/runs/{run_id}/memories/" + path]
             skills = json.loads(request("/api/skills"))["items"]
             assert len(skills) == 7 and all(item["version"] for item in skills)
             benchmark = json.loads(request("/api/evaluations/benchmark"))
@@ -215,6 +219,7 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
             "unrelated_cwd": True,
             "bundled_ui_and_assets": True,
             "policy_gate_and_task_playback": True,
+            "memory_api_contract": True,
             "new_project_registration": True,
             "knowledge_index_and_search": True,
             "reranker_missing_model_falls_back": True,

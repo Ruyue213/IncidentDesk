@@ -205,7 +205,8 @@ async def _history(connection, run):
                   json_extract(request_json,'$.retrieval_config') AS config,
                   json_extract(request_json,'$.knowledge_generation') AS generation,
                   json_extract(request_json,'$.skill_id') AS skill,
-                  json_extract(request_json,'$.use_memory') AS memories,
+                  CASE WHEN json_extract(request_json,'$.memory_experimental')=1 THEN 2
+                       ELSE json_extract(request_json,'$.use_memory') END AS memories,
                   json_extract(request_json,'$.action_scope') AS permissions
            FROM runs WHERE json_extract(request_json,'$.service_id') = ?
             AND coalesce(json_extract(request_json,'$.mode'),'fixture') = ?

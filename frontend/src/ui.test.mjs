@@ -70,7 +70,7 @@ test('new tasks default to real project and a 30 minute window, without selectin
     const sent = calls.find((item) => item.path === '/api/runs' && item.method === 'POST').body;
     assert.equal(sent.mode, 'live'); assert.equal(sent.incident_id, null);
     assert.equal(sent.strategy, 'adaptive'); assert.equal(sent.skill_id, 'auto');
-    assert.equal(sent.use_memory, false); assert.equal(sent.action_scope, 'read_only');
+    assert.equal(sent.use_memory, false); assert.ok(!sent.memory_experimental); assert.equal(sent.action_scope, 'read_only');
     assert.equal(sent.project_version, 2); assert.equal(sent.model_profile_version, 3);
     assert.equal(sent.service_id, 'socialengine'); assert.equal(sent.parent_run_id, null);
   } finally { await browser.close(); }
@@ -90,34 +90,7 @@ test('fixed plans clear proposal authority while keeping explicit memory and ski
     await page.getByRole('dialog').waitFor({state:'hidden'});
     const sent = calls.find(item => item.path === '/api/runs' && item.method === 'POST').body;
     assert.equal(sent.strategy, 'fixed'); assert.equal(sent.skill_id, 'cache');
-    assert.equal(sent.use_memory, true); assert.equal(sent.action_scope, 'read_only');
-  } finally { await browser.close(); }
-});
-
-test('reviewed notes are explicitly saved with outcome revision and revoked by source run', async () => {
-  const run = makeRun({status:'SUCCEEDED',operation:null});
-  const items = [];
-  const { browser, page, calls } = await workspace([run], {route: ({path,method,body}) => {
-    if (path.endsWith('/investigation')) return {plan:{route:'investigate',skill_title:'缓存降级',skill_version:'1'},events:[],branches:[],summary_flags:[],claims:[]};
-    if (path.endsWith('/outcome')) return {outcome:{revision:4,diagnosis_assessment:'confirmed',recovery_assessment:'verified',verification_references:[]}};
-    if (path.endsWith('/memories')) {
-      if (method === 'POST') items.push({...body,run_id:run.id,expires_at:'2027-02-05'});
-      if (method === 'DELETE') items.splice(0);
-      return {items};
-    }
-  }});
-  try {
-    await page.getByRole('button',{name:'根因验证'}).click();
-    await page.getByLabel('审核笔记').fill('同样的请求复查缓存命中率');
-    await page.getByLabel('有效期').selectOption('7');
-    await page.getByRole('button',{name:'审核并保存经验'}).click();
-    await page.getByRole('button',{name:'撤销',exact:true}).click();
-    assert.equal(items.length,1);
-    assert.equal(items[0].revision,4); assert.equal(items[0].days,7);
-    await page.getByRole('button',{name:'确认撤销'}).click();
-    await page.getByText('已撤销。',{exact:false}).waitFor();
-    assert.equal(calls.find(c=>c.method==='DELETE').path,'/api/runs/run-one/memories');
-    assert.equal(items.length,0);
+    assert.equal(sent.use_memory, true); assert.ok(!sent.memory_experimental); assert.equal(sent.action_scope, 'read_only');
   } finally { await browser.close(); }
 });
 
@@ -447,4 +420,173 @@ test('closing and reopening settings while indexing ignores the old completion',
     assert.equal(calls.filter((item) => item.path.endsWith('/knowledge')).length, readsBefore);
     assert.equal(await page.getByRole('button', { name: '建立 / 更新知识索引' }).isEnabled(), true);
   } finally { finishIndex(); await browser.close(); }
+});
+
+const draft = {
+  revision: 4, note: '对比缓存命中率与回源等待队列',
+  fields: { symptoms: '回源等待变长', cause: '缓存降级', scope: '本机查询', signals: '命中率下降',
+    counter_evidence: '', resolution: '恢复缓存', verification: '只读查询通过' },
+};
+const makeCase = (id, extra = {}) => ({
+  ...draft, run_id: id, expires_at: '2027-02-05', state: 'active', helpful: 0, harmful: 0,
+  token: 'version-' + id, ...extra,
+});
+const center = (items, extra = {}) => ({
+  items, draft, suggestions: [], relations: [], audit: [], mode: 'off',
+  layers: { working: 3, episodes: items.length, patterns: [], skills: ['缓存降级', '服务可用性'] }, ...extra,
+});
+const finished = (props = {}) => makeRun({status:'SUCCEEDED',operation:null, ...props});
+const openCenter = page => page.getByRole('button', { name: '记忆中心', exact: true }).click();
+const assertResponsive = async page => {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const box = page.getByRole('region', { name: '记忆中心' });
+  assert.ok(await box.evaluate(element => element.scrollWidth <= element.clientWidth));
+};
+
+test('memory settings require explicit per-project opt-in and reset when disabled', async () => {
+  const { browser, page, calls } = await workspace();
+  try {
+    await page.getByRole('button', { name: '新建诊断任务', exact: true }).click();
+    const opt = page.getByLabel('参考已审核经验');
+    const trial = page.getByLabel('实验性记忆排序');
+    assert.equal(await trial.count(), 0);
+    await opt.check();
+    assert.equal(await trial.isChecked(), false);
+    await trial.check(); await opt.uncheck();
+    assert.equal(await trial.count(), 0);
+    await opt.check();
+    assert.equal(await trial.isChecked(), false);
+    await trial.check();
+    await page.getByLabel('任务来源').selectOption('fixture');
+    assert.equal(await opt.count(), 0);
+    await page.getByLabel('任务来源').selectOption('live');
+    assert.equal(await opt.isChecked(), false);
+    await opt.check(); await trial.check();
+    await page.getByLabel('异常描述').fill('诊断服务延迟，请参考历史经验。');
+    await page.getByRole('button', { name: '提交诊断任务', exact: true }).click();
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    const sent = calls.find(item => item.path === '/api/runs' && item.method === 'POST').body;
+    assert.equal(sent.use_memory, true); assert.equal(sent.memory_experimental, true);
+  } finally { await browser.close(); }
+});
+
+test('memory drafts require review, revision and source-bound replacement or revocation', async () => {
+  const run = finished();
+  const items = [];
+  const { browser, page, calls } = await workspace([run], {route: ({path,method,body}) => {
+    if (path.endsWith('/investigation')) return {plan:{route:'investigate',skill_title:'缓存降级',skill_version:'1'},events:[],branches:[],summary_flags:[],claims:[]};
+    if (path.endsWith('/memories/center')) return center(items);
+    if (path.endsWith('/memories')) {
+      if (method === 'POST') items.splice(0, 1, makeCase(run.id, {...body, token: 'token-' + body.days}));
+      if (method === 'DELETE') items.splice(0);
+      return {items};
+    }
+  }});
+  try {
+    await page.getByRole('button',{name:'根因验证'}).click();
+    await page.getByText('逐条核对假设').waitFor();
+    assert.equal(await page.getByLabel('审核笔记').count(), 0);
+    await openCenter(page);
+    assert.equal(await page.getByLabel('确认根因').inputValue(),draft.fields.cause);
+    assert.equal(await page.getByLabel('审核笔记').inputValue(),draft.note);
+    await page.getByLabel('确认根因').fill(' ');
+    const save = page.getByRole('button',{name:'审核并保存经验'});
+    assert.ok(await save.isDisabled());
+    await page.getByLabel('确认根因').fill('缓存容量过低');
+    await page.getByLabel('审核笔记').fill('同样的请求复查缓存命中率');
+    await page.getByLabel('有效期').selectOption('7');
+    assert.equal(calls.filter(c => c.path.endsWith('/memories') && c.method==='POST').length, 0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertResponsive(page);
+    await save.click();
+    await page.getByText('修订本次经验', {exact:false}).click();
+    assert.equal(items[0].revision,4); assert.equal(items[0].days,7);
+    assert.equal(items[0].expected_token, null); assert.equal(items[0].fields.cause, '缓存容量过低');
+    assert.equal(await page.getByLabel('审核笔记').inputValue(),items[0].note);
+    await page.getByLabel('有效期').selectOption('90');
+    await page.getByRole('button',{name:'审核并替换本次经验'}).click();
+    await page.getByText('修订本次经验', {exact:false}).waitFor();
+    await page.getByRole('button',{name:'撤销', exact:true}).click();
+    assert.equal(items.length,1);
+    assert.equal(items[0].expected_token, 'token-7');
+    const removed = page.waitForRequest(req => req.method()==='DELETE');
+    await page.getByRole('button',{name:'确认撤销'}).click();
+    assert.equal(new URL((await removed).url()).searchParams.get('token'),'token-90');
+    await page.getByText('已撤销。',{exact:false}).waitFor();
+    assert.equal(calls.find(c=>c.method==='DELETE').path,'/api/runs/run-one/memories');
+    assert.equal(items.length,0);
+    assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes('缓存容量过低')), false);
+  } finally { await browser.close(); }
+});
+
+test('memory recall audit uses frozen notes, isolated feedback, search beyond 100 and responsive layout', async () => {
+  const items = Array.from({length: 104}, (_, i) => makeCase('case-' + i, { note: '普通案例 ' + i }));
+  items.push(makeCase('long-ago', {note:'历史排队异常'}), makeCase('edited', {note:'后来更新的内容'}));
+  const audit = [{source:'long-ago', rank:1, token:'version-long-ago', score:0.802, lexical:0.75, dense:0.85,
+    adjustment:0.032, feedback:null, available:true}];
+  audit.push({...audit[0], rank:2, dense:null, adjustment:0, source:'edited', token:'old', available:false});
+  const { browser, page, calls } = await workspace([finished()], { route: ({path,body}) => {
+    if (path.endsWith('/memories/center')) return center(items, { draft:null, audit, mode:'experimental', receipt: {engine:'case-v1',candidates:106} });
+    if (path.endsWith('/memories/feedback')) { audit[0].feedback=body.feedback; return {saved:true}; }
+  }});
+  try {
+    await openCenter(page);
+    await page.getByLabel('搜索已审核经验').fill('排队异常');
+    await page.getByText('匹配 1 / 106').waitFor();
+    await page.getByRole('button',{name:/召回审计/}).click();
+    await page.getByText('实验性排序').waitFor();
+    await page.getByText('case-v1 · 106 条候选').waitFor();
+    await page.getByText('调整 +3.2%').waitFor();
+    const review = page.getByRole('group',{name:'反馈 #long-ago'});
+    assert.equal(await page.getByRole('group',{name:/反馈 #/}).count(),1);
+    assert.equal(await page.getByText('后来更新的内容').isVisible(),false);
+    await review.getByRole('button',{name:'有帮助'}).click();
+    await review.getByRole('button',{name:'有帮助',pressed:true}).waitFor();
+    await review.getByRole('button',{name:'存在误导'}).click();
+    await review.getByRole('button',{name:'存在误导',pressed:true}).waitFor();
+    assert.deepEqual(calls.filter(c=>c.path.endsWith('/feedback')).map(c=>c.body),
+      ['helpful','misleading'].map(feedback=>({source:'long-ago', token:'version-long-ago', feedback})));
+    await page.setViewportSize({width:360,height:780});
+    await assertResponsive(page);
+    await page.getByRole('button',{name:/排查技能/}).click();
+    await page.getByText('服务可用性').waitFor();
+    await assertResponsive(page);
+  } finally { await browser.close(); }
+});
+
+test('cross-case review is manual, reversible and binds both revision tokens', async () => {
+  const items=[makeCase('recent'),makeCase('earlier',{fields:null, note:'历史案例先核实上游状态。'})];
+  const pair={source:'recent',target:'earlier'};
+  const data=center(items, {draft:null,suggestions:[{...pair,kind:'duplicate',reason:'内容相似，请核对'}]});
+  data.layers.patterns=[{cause:'缓存降级', scope:'本机查询', sources:['recent','earlier']}];
+  const { browser, page, calls } = await workspace([finished()], {route: ({path,body})=>{
+    if (path.endsWith('/memories/center')) return data;
+    if (path.endsWith('/memories/relation')) {
+      data.suggestions=[];
+      data.relations=body.kind==='clear' ? [] : [{...pair,kind:body.kind,reason:'已核对',decision_token:'previous-decision'}];
+      return {saved:true};
+    }
+  }});
+  try {
+    await openCenter(page);
+    await page.getByRole('button',{name:/关系与规律/}).click();
+    await page.getByText('跨案例规律 · 1').waitFor();
+    assert.equal(calls.filter(c=>c.path.endsWith('/relation')).length,0);
+    for (const kind of ['duplicate','complement','conflict','supersede','clear']) {
+      await page.getByRole('button',{name:'核对关系',exact:true}).click();
+      await page.getByText('历史案例先核实上游状态。', {exact:true}).filter({visible:true}).waitFor();
+      await page.getByLabel('关系类型').selectOption(kind);
+      if (kind==='conflict') {
+        await page.getByText('暂停双方召回', {exact:false}).waitFor();
+        await page.setViewportSize({width:390,height:844});
+        await assertResponsive(page);
+      }
+      await page.getByRole('button',{name:'确认关系'}).click();
+      await page.getByRole('button',{name:'确认关系'}).waitFor({state:'hidden'});
+      assert.deepEqual(calls.filter(c=>c.path.endsWith('/relation')).at(-1).body,
+        {...pair,kind,source_token:'version-recent',target_token:'version-earlier',
+          expected_relation:kind==='duplicate' ? null : 'previous-decision'});
+    }
+    await page.getByText('已确认关系 · 0').waitFor();
+  } finally { await browser.close(); }
 });

@@ -72,6 +72,37 @@ class SessionLimit(AgentMiddleware):
             raise BudgetExceeded("model call count limit reached")
         self.session.model_calls += 1
 
+    async def awrap_model_call(self, request, handler):
+        """Inject only a revalidated selection, never persist hint text in graph input."""
+        session = self.session
+        if not session.request.use_memory:
+            return await handler(request)
+        from incident_desk.agent.case_memory import CaseMemory
+
+        messages = list(request.messages)
+        # The first human message is DiagnosticSession.input(). Older checkpoints
+        # can carry embedded notes. Strip those even if no receipt survives.
+        first = next((i for i, m in enumerate(messages) if m.type == "human"), None)
+        if first is None:
+            raise InvalidModelOutput("Missing original diagnosis request")
+        original = messages[first]
+        payload = json.loads(original.content)
+        payload.pop("case_hints", None)
+        session.hints = await asyncio.to_thread(
+            CaseMemory(session.settings).recall,
+            session.project,
+            session.request.question,
+            run_id=session.run_id,
+            experimental=session.request.memory_experimental,
+            replay_only=True,
+        )
+        if session.hints:
+            payload["case_hints"] = session.hints
+        messages[first] = original.model_copy(
+            update={"content": json.dumps(payload, ensure_ascii=False)}
+        )
+        return await handler(request.override(messages=messages))
+
     async def aafter_model(self, state, runtime):
         latest = next((m for m in reversed(state["messages"]) if isinstance(m, AIMessage)), None)
         if latest and latest.invalid_tool_calls:
@@ -586,8 +617,6 @@ contradicting_evidence，无反证填 against:[]。不要混用数组或使用�
             content["investigation"] = self.plan
             content["collected"] = self.collected
             content["collection_status"] = self.collection_status
-        if self.hints:
-            content["case_hints"] = self.hints
         return {
             "messages": [
                 {

@@ -1,0 +1,5 @@
+[
+  {"hour":275,"action":"merge","members":["pool","pool2","pool3"],"keep":"pool2"},
+  {"hour":281,"action":"quarantine","members":["cache_on","cache_off"]},
+  {"hour":294,"action":"quarantine","members":["lock_yes","lock_no"]}
+]

@@ -347,7 +347,10 @@ class Repository:
                 .first()
             )
             if existing:
-                if existing["request_json"] != encoded:
+                # Replay requests admitted before experimental ranking had an explicit flag.
+                prior = json.loads(existing["request_json"])
+                prior.setdefault("memory_experimental", False)
+                if canonical(prior) != encoded:
                     raise Conflict("Idempotency-Key was already used with different parameters")
                 return await self._public(connection, existing), False
             if max_queued is not None:

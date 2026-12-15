@@ -56,7 +56,7 @@ def create_app(settings: Settings, repository: Repository | None = None, *, demo
         finally:
             await repo.close()
 
-    app = FastAPI(title="IncidentDesk", version="0.5.0b1", lifespan=lifespan)
+    app = FastAPI(title="IncidentDesk", version="0.6.0", lifespan=lifespan)
     app.state.repository = repo
     app.include_router(create_model_settings_router(settings, models))
     app.include_router(create_projects_router(settings, projects))

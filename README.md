@@ -18,16 +18,22 @@ Inspect each hypothesis against its citations, review counterevidence and replay
 
 ![Hypotheses and source snapshots in the isolated RouteLab exercise](docs/release/investigation-board.png)
 
+## Reviewed case memory in v0.6.0
+
+For a registered live service, confirm the diagnosis and cite a passing business recheck. Open **记忆中心** to edit the local draft. Saving the reviewed note and using it in another task each require a separate decision. Review conflicts, see which notes were selected and record whether they helped. Experimental feedback ranking is off by default.
+
+Across 20 answerable synthetic queries, mean Recall@3 rose from 62.5% to 95%. False recalls fell from 3 to 2 on 12 no-match queries. A separate 16-run DeepSeek comparison found **no demonstrated improvement in diagnostic accuracy**. [Operator guide](docs/release/memory-engineering.md) · [Ranking benchmark](docs/release/memory-benchmark.md) · [Local E5](docs/release/memory-dense.md) · [Live model comparison](docs/release/memory-trials.md)
+
 ## Try it
 
 Requirements: Python **3.12**, macOS or Linux, and `ps`. Windows is unsupported. The release wheel includes the built web interface and explicitly labeled synthetic fixtures; Node.js is needed only when building from source.
 
-Build the v0.5.0b1 wheel and export `incidentdesk-constraints.txt` using the source commands below, or use matching release assets when available. Place both files together and install in a dedicated environment:
+Build the v0.6.0 wheel and export `incidentdesk-constraints.txt` using the source commands below, or use matching release assets when available. Place both files together and install in a dedicated environment:
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.5.0b1-py3-none-any.whl
+python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.6.0-py3-none-any.whl
 incidentdesk doctor
 incidentdesk serve
 ```
@@ -61,7 +67,7 @@ Knowledge is scoped to a registered project and explicitly selected Markdown/tex
 Retrieval supports lexical BM25, local dense cosine search, and hybrid reciprocal-rank fusion. The optional dense model is `intfloat/multilingual-e5-small`, fixed to revision `fd1525a9fd15316a2d503bf26ab031a61d056e98`, with 384-dimensional normalized vectors and E5 query/passage prefixes. Inference stays local and does not download weights on demand. Install it explicitly:
 
 ```sh
-python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.5.0b1-py3-none-any.whl[rag]'
+python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.6.0-py3-none-any.whl[rag]'
 incidentdesk embeddings status
 incidentdesk embeddings download
 ```
@@ -136,7 +142,7 @@ uv run --frozen --extra rag pytest -q
 npm test --prefix frontend
 uv build --out-dir dist
 uv export --frozen --all-extras --no-dev --no-emit-project --no-hashes --output-file dist/incidentdesk-constraints.txt
-uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.5.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
+uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.6.0-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
 ```
 
 The release check creates a fresh virtual environment and unrelated working directory, installs the wheel, serves its bundled UI, registers a synthetic project, completes a scripted task, and verifies stop/backup/restore. It does not call a provider or touch an existing service. CI performs offline-model checks on Linux and macOS; paid model validation and target-specific service integration are separate, explicit checks. An unexecuted CI workflow is not evidence that a platform passed.

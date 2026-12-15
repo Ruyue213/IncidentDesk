@@ -35,6 +35,7 @@ class RunInput(StrictModel):
         "auto", "availability", "latency", "pool", "cache", "deployment", "correctness", "general"
     ] = "auto"
     use_memory: bool = False
+    memory_experimental: bool = False
     start: datetime
     end: datetime
 
@@ -60,6 +61,8 @@ class RunInput(StrictModel):
             or self.action_scope is not None
         ):
             raise ValueError("Investigation options require a live project")
+        if self.memory_experimental and not self.use_memory:
+            raise ValueError("Experimental memory requires explicit case retrieval")
         if self.strategy == "fixed" and self.action_scope == "propose":
             raise ValueError("Fixed collection is read-only")
         return self

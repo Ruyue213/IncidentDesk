@@ -4,6 +4,7 @@ export interface RunInput {
   action_scope?: 'read_only' | 'propose' | null;
   skill_id?: string;
   use_memory?: boolean;
+  memory_experimental?: boolean;
   question: string;
   mode?: 'live' | 'fixture';
   service_id: string;

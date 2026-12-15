@@ -165,7 +165,11 @@ async def prepare(session, guard):
         return
     if request.use_memory:
         session.hints = await asyncio.to_thread(
-            CaseMemory(session.settings).recall, project, request.question
+            CaseMemory(session.settings).recall,
+            project,
+            request.question,
+            run_id=run_id,
+            experimental=request.memory_experimental,
         )
     if scheduled or session.snapshots:
         ordered = sorted(session.snapshots.values(), key=lambda item: (_priority(item), item["id"]))

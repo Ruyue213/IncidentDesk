@@ -116,3 +116,15 @@ test('a stale list poll cannot replace a later terminal or approved task view', 
   const executed = { ...done, action_receipt: { status: 'SUCCEEDED' } };
   assert.equal(preferRun(executed, { ...done, action_receipt: null }), executed);
 });
+
+test('case recall and optional experimental ranking are bound to the submission intent', () => {
+  const live = { ...input, mode: 'live', incident_id: null, project_version: 2 };
+  const off = submissionIntent(live, null, () => 'off');
+  const standard = submissionIntent({ ...live, use_memory: true }, off, () => 'on');
+  assert.equal(standard.key, 'on');
+  const retry = submissionIntent({ ...standard.body, memory_experimental: false }, standard, () => 'unused');
+  assert.equal(retry, standard);
+  const trial = submissionIntent({ ...live, use_memory: true, memory_experimental: true }, retry, () => 'trial');
+  assert.equal(trial.key, 'trial');
+  assert.equal(submissionIntent(standard.body, trial, () => 'standard').key, 'standard');
+});

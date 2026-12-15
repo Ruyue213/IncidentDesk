@@ -51,11 +51,12 @@ const statusLabel = { passed: '业务断言通过', failed: '业务断言未通�
 const diagnosisLabel = { confirmed: '支持诊断', rejected: '反驳诊断', inconclusive: '尚无法确认' };
 const recoveryLabel = { verified: '已核对恢复', failed: '尚未恢复', not_attempted: '未尝试恢复' };
 
-export default function OutcomePanel({ run, references, canVerify, demo = false, onVerificationChange }: {
+export default function OutcomePanel({ run, references, canVerify, demo = false, onMemory, onVerificationChange }: {
   run: Run;
   references: Reference[];
   canVerify: boolean;
   demo?: boolean;
+  onMemory?: () => void;
   onVerificationChange?: (state: VerificationState) => void;
 }) {
   const [saved, setSaved] = useState<Outcome | null>(null);
@@ -303,6 +304,11 @@ export default function OutcomePanel({ run, references, canVerify, demo = false,
       </details>
       {error && <p className={s.error} role="alert">{error}</p>}
       {notice && <p ref={savedNotice} tabIndex={-1} className={s.notice} role="status">{notice}</p>}
+      {onMemory && run.status === 'SUCCEEDED' && !newerCheck && state === 'passed' &&
+        saved?.diagnosis_assessment === 'confirmed' && saved.recovery_assessment === 'verified' &&
+        <button type="button" className={s.primary} disabled={busy} onClick={onMemory}>
+          前往记忆中心审核经验 <Icon name="arrow" size={16} />
+        </button>}
       {!demo && <button className={s.link} type="button" disabled={busy} onClick={() => { void summary(); }}>查看真实项目的本机汇总</button>}
       {aggregate && <details open className={s.disclosure}>
         <summary>本机人工核对汇总</summary>

@@ -564,7 +564,7 @@ wheels = [
 
 [[package]]
 name = "incident-desk"
-version = "0.5.0b1"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },

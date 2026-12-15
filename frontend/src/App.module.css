@@ -416,3 +416,11 @@
 @media (prefers-reduced-motion: reduce) {
   :global(*) { transition: none !important; scroll-behavior: auto !important; animation: none !important; }
 }
+@container (max-width: 715px) {
+  .mainColumn .viewNav:has(button:nth-child(7)) { justify-content: space-between; gap: 0 8px; }
+  .viewNav:has(button:nth-child(7)) svg { display: none; }
+}
+@container (max-width: 505px) {
+  .mainColumn .viewNav:has(button:nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 5px; }
+  .viewNav:has(button:nth-child(7)) button { justify-content: center; }
+}

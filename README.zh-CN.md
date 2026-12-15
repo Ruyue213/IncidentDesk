@@ -16,18 +16,26 @@ IncidentDesk 连接你授权的本机服务，采集有边界的日志、健康�
 
 在「根因验证」中可以按假设查看支持证据、反证、未匹配的细节和下一步检查。「评测中心」能回放持久事件、核对复验和人工判断，并独立运行合成回归。回放不会重新请求模型或执行操作。
 
+## v0.6.0 记忆中心
+
+在真实本机项目中确认诊断、引用最新通过的业务复验后，打开 **记忆中心** 审核自动草稿。新任务勾选 **参考已审核经验** 后才会召回，实验性排序默认关闭。可逐条核对来源、反馈作用、隔离冲突和撤销旧经验。
+
+在合成时间保留集的 20 个有匹配问题上，平均 Recall@3 从 62.5% 升至 95%。另 12 个不应召回的问题中，误召从 3 个降至 2 个。独立的 16 次 DeepSeek 诊断对照未证明根因准确率提升。
+
+[使用与限制](docs/release/memory-engineering.md) · [词法基准](docs/release/memory-benchmark.md) · [本地 E5 对照](docs/release/memory-dense.md) · [真实模型对照](docs/release/memory-trials.md)
+
 ![RouteLab 隔离演示中诊断快照与复验结果分开展示](docs/release/investigation-board.png)
 
 ## 安装与首次使用
 
 需要 **Python 3.12**、macOS 或 Linux 和 `ps`；暂不支持 Windows。发布 wheel 包含网页资源与明确标注的合成案例，安装用户无需 Node.js。
 
-按下方源码命令构建 v0.5.0b1 安装包并导出 `incidentdesk-constraints.txt`，也可使用同版本发布的对应文件。将两者放在同一目录后在独立环境安装：
+按下方源码命令构建 v0.6.0 安装包并导出 `incidentdesk-constraints.txt`，也可使用同版本发布的对应文件。将两者放在同一目录后在独立环境安装：
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.5.0b1-py3-none-any.whl
+python -m pip install --constraint ./incidentdesk-constraints.txt ./incident_desk-0.6.0-py3-none-any.whl
 incidentdesk doctor
 incidentdesk serve
 ```
@@ -55,7 +63,7 @@ incidentdesk serve
 支持词法 BM25、本地向量余弦检索与 RRF 融合。可选 embedding 为 `intfloat/multilingual-e5-small`，固定 revision `fd1525a9fd15316a2d503bf26ab031a61d056e98`，使用 384 维归一化向量和 E5 query／passage 前缀。推理不会临时联网下载模型，需要明确安装：
 
 ```sh
-python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.5.0b1-py3-none-any.whl[rag]'
+python -m pip install --constraint ./incidentdesk-constraints.txt './incident_desk-0.6.0-py3-none-any.whl[rag]'
 incidentdesk embeddings status
 incidentdesk embeddings download
 ```
@@ -145,7 +153,7 @@ uv run --frozen --extra rag pytest -q
 npm test --prefix frontend
 uv build --out-dir dist
 uv export --frozen --all-extras --no-dev --no-emit-project --no-hashes --output-file dist/incidentdesk-constraints.txt
-uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.5.0b1-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
+uv run --frozen --extra rag python scripts/check_release.py --wheel dist/incident_desk-0.6.0-py3-none-any.whl --constraints dist/incidentdesk-constraints.txt
 ```
 
 发布检查在全新虚拟环境与无关工作目录安装 wheel，验证包内网页和静态资源、登记合成项目、完成脚本模型任务，再验证停止与备份／恢复；不调用供应商，不操作已有真实服务。CI 在 Linux 与 macOS 执行无需真实模型的检查。真实付费模型与具体目标服务集成需要另行显式验证；仅编写了 CI 文件不能视为对应平台已经验收。

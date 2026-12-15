@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { request } from './api.ts';
-import type { Run, Reference, Outcome } from './types.ts';
+import type { Run, Reference } from './types.ts';
 import Icon from './Icon.tsx';
 import ui from './App.module.css';
 import s from './HypothesisBoard.module.css';
@@ -25,61 +25,8 @@ interface Board {
   summary_flags: string[];
   events: {kind: string; reason?: string; before_bytes?: number; after_bytes?: number; memories?: number}[];
 }
-interface Memory {run_id: string; revision: number; expires_at: string; note: string}
 const path = (id: string) => '/api/runs/' + encodeURIComponent(id);
 const problem = (e: unknown) => e instanceof Error ? e.message : '请求失败，请重新打开核对。';
-
-function ReviewedCases({run}: {run: Run}) {
-  const [cases, setCases] = useState<Memory[]>([]);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [note, setNote] = useState('');
-  const [days, setDays] = useState('30');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [removing, setRemoving] = useState('');
-  const [revision, reload] = useState(0);
-  const url = path(run.id);
-  useEffect(() => {
-    const controller = new AbortController();
-    const options = {signal: controller.signal};
-    setError(''); setOutcome(null);
-    void Promise.all([request<{items: Memory[]}>(url+'/memories', options),
-      request<{outcome: Outcome | null}>(url+'/outcome', options)]).then(([items, review]) => {
-        if (!controller.signal.aborted) { setCases(items.items); setOutcome(review.outcome); }
-      }).catch(e => { if (!controller.signal.aborted) setError(problem(e)); });
-    return () => controller.abort();
-  }, [url, run.status, revision]);
-  async function change(id?: string) {
-    if (busy || (!id && !outcome)) return;
-    setBusy(true); setError(''); setNotice('');
-    try {
-      await request(path(id || run.id) + '/memories', id ? {method:'DELETE'} : {
-        method:'POST',body:JSON.stringify({note:note.trim(), days:Number(days), revision:outcome?.revision}),
-      });
-      setRemoving(''); if (!id) setNote(''); reload(value => value+1);
-      setNotice(id ? '已撤销。后续任务不会再召回这条笔记。' : '已保存到本项目的审核经验。');
-    } catch (e) { setError(problem(e)); } finally { setBusy(false); }
-  }
-  return <section className={s.card}>
-    <header><h3><Icon name="history"/>已审核经验</h3><span>项目 v{run.request.project_version} · {cases.length} 条</span></header>
-    <p>仅在新任务明确勾选后才会发给模型。请删除敏感信息，保留现象、判断依据和复验方法。</p>
-    {cases.map(item => <article className={s.memory} key={item.run_id}>
-      <div><span>#{item.run_id.slice(0,8)} · 复核 v{item.revision} · {new Date(item.expires_at).toLocaleDateString('zh-CN')} 到期</span>
-        {removing === item.run_id ? <><button className={ui.textButton} disabled={busy} onClick={() => void change(item.run_id)}>确认撤销</button>
-          <button className={ui.textButton} onClick={() => setRemoving('')}>取消</button></> :
-          <button className={ui.textButton} disabled={busy} onClick={() => setRemoving(item.run_id)}>撤销</button>}</div>
-      <p>{item.note}</p>
-    </article>)}
-    {outcome?.diagnosis_assessment === 'confirmed' && outcome.recovery_assessment === 'verified' ?
-      <form className={ui.form} onSubmit={e => {e.preventDefault(); void change();}}>
-        <label>审核笔记<textarea value={note} rows={3} required minLength={5} maxLength={400} onChange={e => setNote(e.target.value)}/></label>
-        <div className={s.row}><label>有效期<select value={days} onChange={e => setDays(e.target.value)}>{[7,30,90].map(n => <option key={n} value={n}>{n} 天</option>)}</select></label>
-          <button className={ui.primaryButton} disabled={busy || note.trim().length < 5}>{cases.some(i=>i.run_id===run.id)?'审核并替换本次经验':'审核并保存经验'}</button></div>
-      </form> : <p className={s.note}>在「诊断与处置」中确认诊断，并引用最新通过的业务复验后，才能保存本次经验。</p>}
-    {notice && <p role="status">{notice}</p>}{error && <p className={ui.inlineError} role="alert">{error}</p>}
-  </section>;
-}
 
 export default function HypothesisBoard({run, demo, eventId, referenceButton}: {
   run: Run; demo: boolean; eventId?: number; referenceButton: (reference: Reference, index: number) => ReactNode;
@@ -132,6 +79,5 @@ export default function HypothesisBoard({run, demo, eventId, referenceButton}: {
         <p>下一步 · {c.next_check}</p>
       </article>)}
     </section>
-    {!demo && <ReviewedCases run={run}/>}
   </div>;
 }

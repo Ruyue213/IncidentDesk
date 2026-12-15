@@ -14,6 +14,10 @@ API keys are backend-only versioned files with permissions 600 in directories wi
 
 Approved notes are private local data. A task with memory enabled may send up to three related notes to the configured model. A note can contain information missed by redaction. Expiry, revocation and registration changes prevent future recall. They do not erase earlier prompts, checkpoints, backups or provider copies. Review notes before saving. Event playback reads stored metadata without invoking tools. The downloadable comparison covers public synthetic cases.
 
+Only review material that you are authorized to retain. Draft extraction uses local rules and can include sensitive fragments from the question or proposed explanation. Edit both the structured fields and the short note. Only the note is sent as a case hint. The case index and its feedback are local, unencrypted and covered by the same backup policy as the application database.
+
+Case selection is frozen per task. Immediately before each model call the worker checks that the original approved note is still available, including after an approval pause. Already sent requests, text reproduced in other messages and previously written backups cannot be recalled. Expiry blocks reuse and does not physically purge records. Revocation removes the current note and fields but preserves text-free selection and feedback records. Conflict holds and retirements require explicit resolution or renewed review. Feedback alone never withdraws a note or permits an operation.
+
 The [optional MCP bridge](docs/EXTENSIONS.md) binds a single project to a local stdio process. Its optional external peer is a fixed loopback endpoint. A client that you authorize to submit a diagnosis can incur model charges for its pinned scope and time window. The bridge provides no approval or service mutation tools. Only run trusted clients and local peers. A read-only MCP annotation cannot guarantee another program's behavior.
 
 ## Actions and collection

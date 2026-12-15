@@ -1,10 +1,10 @@
 .board { display: grid; gap: 16px; color: #203e43; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
 .card { min-width: 0; padding: clamp(15px, 3cqi, 26px); background: #fff; border: 1px solid #dce6e7; border-radius: 12px; }
-.card header, .card h3, .memory div, .refs, .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.card header, .row { justify-content: space-between; }
+.card header, .card h3, .refs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card header { justify-content: space-between; }
 .card h3 { font-size: 16px; margin: 0; }
 .card h3 svg { color: #197668; }
-.card header span, .refs > span, .memory span { color: #526970; font-size: 12px; }
+.card header span, .refs > span { color: #526970; font-size: 12px; }
 .card p { color: #536b72; margin: 8px 0 0; font-size: 13px; }
 .card h4 { margin: 7px 0; font-size: 14px; line-height: 1.7; }
 .banner, .note { padding: 14px 16px; border-radius: 8px; background: #edf6f2; }
@@ -18,16 +18,12 @@
 .branches article::before { border: 0; width: 6px; height: 6px; border-radius: 50%; transform: translate(-50%,-50%); background: #70a799; }
 .card details { margin-top: 12px; font-size: 13px; }
 .card summary { cursor: pointer; font-weight: 600; }
-.claim, .memory { padding-top: 16px; margin-top: 16px; border-top: 1px solid #e1eaea; }
+.claim { padding-top: 16px; margin-top: 16px; border-top: 1px solid #e1eaea; }
 .tag { display: inline-block; color: #52636b; background: #edf2f4; font-size: 12px; border-radius: 5px; padding: 2px 8px; }
 .tag[data-status=supported] { color: #146456; background: #e5f4ed; }
 .tag[data-status=conflict], .tag[data-status=mismatch], .card .warn { color: #8b5017; background: #fff3df; }
 .card .warn { padding: 6px 10px; border-radius: 6px; }
 .refs { margin: 8px 0; }
-.memory span { margin-right: auto; }
-.card form { padding: 16px 0 0; }
-.row { align-items: flex-end; }
-.row label { margin-bottom: 0; }
 @container (max-width: 420px) {
   .branches { grid-template-columns: minmax(0, 1fr); padding-top: 10px; gap: 8px; }
   .branches::before, .branches::after, .branches article::before { display: none; }

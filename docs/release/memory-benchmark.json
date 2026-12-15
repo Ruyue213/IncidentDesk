@@ -1,0 +1,3049 @@
+{
+  "schema": "memory-ranking-v1",
+  "scope": "synthetic_lexical_snapshot_no_model",
+  "runtime": {
+    "os": "Darwin",
+    "arch": "arm64",
+    "python": "3.12.15"
+  },
+  "sha256": {
+    "cases.json": "0cddecae41df282a14a871242ffc99aa96be6eaba23bd627e3952a2ac76504e0",
+    "actions.json": "ff3109a296e5aca9b035b6ed89294e6376d1678038cf3b2a6975fb76cf8595b8",
+    "baseline.json": "336ffafb0760e401be2f8f8938733b874d33e7a99611d549c74a2d1feae9df2e",
+    "legacy_source": "630cd4716ed0cfc92591c0fc22b322b36cac86d45e3e8ab8434e9be4f63b2386",
+    "memory_rank.py": "fea69e7d12d5f0bcbf671d11e7583964927fcdb66d96f08e84eec5de42fb3369",
+    "evaluate_memory.py": "f44d86848a29accb3b64638780eb6b10856e0ad952c8ab9d6ee94fc45fbf7f95"
+  },
+  "repeats": 9,
+  "summary": {
+    "development": {
+      "A": {
+        "answerable": 7,
+        "no_hint": 2,
+        "recall@3": 0.0,
+        "precision@3": 0.0,
+        "mrr@3": 0,
+        "ndcg@3": 0.0,
+        "false_recalls": 0,
+        "false_recall_rate": 0.0,
+        "returned": 0,
+        "stale": 0,
+        "stale_rate": null,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.0001,
+          "p95": 0.0001
+        }
+      },
+      "B": {
+        "answerable": 7,
+        "no_hint": 2,
+        "recall@3": 1.0,
+        "precision@3": 0.380952,
+        "mrr@3": 1.0,
+        "ndcg@3": 1.0,
+        "false_recalls": 0,
+        "false_recall_rate": 0.0,
+        "returned": 8,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.0195,
+          "p95": 0.0234
+        }
+      },
+      "C": {
+        "answerable": 7,
+        "no_hint": 2,
+        "recall@3": 1.0,
+        "precision@3": 0.380952,
+        "mrr@3": 1.0,
+        "ndcg@3": 1.0,
+        "false_recalls": 0,
+        "false_recall_rate": 0.0,
+        "returned": 8,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.0465,
+          "p95": 0.055
+        }
+      },
+      "C_reviewed": {
+        "answerable": 7,
+        "no_hint": 2,
+        "recall@3": 1.0,
+        "precision@3": 0.380952,
+        "mrr@3": 1.0,
+        "ndcg@3": 1.0,
+        "false_recalls": 0,
+        "false_recall_rate": 0.0,
+        "returned": 8,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.0464,
+          "p95": 0.0568
+        }
+      },
+      "D": {
+        "answerable": 7,
+        "no_hint": 2,
+        "recall@3": 1.0,
+        "precision@3": 0.380952,
+        "mrr@3": 1.0,
+        "ndcg@3": 1.0,
+        "false_recalls": 0,
+        "false_recall_rate": 0.0,
+        "returned": 8,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.047,
+          "p95": 0.0557
+        }
+      }
+    },
+    "acceptance": {
+      "A": {
+        "answerable": 20,
+        "no_hint": 12,
+        "recall@3": 0.0,
+        "precision@3": 0.0,
+        "mrr@3": 0,
+        "ndcg@3": 0.0,
+        "false_recalls": 0,
+        "false_recall_rate": 0.0,
+        "returned": 0,
+        "stale": 0,
+        "stale_rate": null,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.0001,
+          "p95": 0.0001
+        }
+      },
+      "B": {
+        "answerable": 20,
+        "no_hint": 12,
+        "recall@3": 0.625,
+        "precision@3": 0.316667,
+        "mrr@3": 0.65,
+        "ndcg@3": 0.630657,
+        "false_recalls": 3,
+        "false_recall_rate": 0.25,
+        "returned": 29,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 6,
+        "merged": 3,
+        "latency_ms": {
+          "p50": 0.1963,
+          "p95": 0.2165
+        }
+      },
+      "C": {
+        "answerable": 20,
+        "no_hint": 12,
+        "recall@3": 0.95,
+        "precision@3": 0.433333,
+        "mrr@3": 0.916667,
+        "ndcg@3": 0.914835,
+        "false_recalls": 3,
+        "false_recall_rate": 0.25,
+        "returned": 42,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 8,
+        "merged": 3,
+        "latency_ms": {
+          "p50": 0.7394,
+          "p95": 0.8548
+        }
+      },
+      "C_reviewed": {
+        "answerable": 20,
+        "no_hint": 12,
+        "recall@3": 0.95,
+        "precision@3": 0.433333,
+        "mrr@3": 0.95,
+        "ndcg@3": 0.939835,
+        "false_recalls": 2,
+        "false_recall_rate": 0.166667,
+        "returned": 31,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.7005,
+          "p95": 0.809
+        }
+      },
+      "D": {
+        "answerable": 20,
+        "no_hint": 12,
+        "recall@3": 0.95,
+        "precision@3": 0.433333,
+        "mrr@3": 0.95,
+        "ndcg@3": 0.939835,
+        "false_recalls": 2,
+        "false_recall_rate": 0.166667,
+        "returned": 31,
+        "stale": 0,
+        "stale_rate": 0.0,
+        "quarantined": 0,
+        "merged": 0,
+        "latency_ms": {
+          "p50": 0.6971,
+          "p95": 0.7475
+        }
+      }
+    }
+  },
+  "conflict_detection": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 1,
+    "tn": 8,
+    "f1": 0.666667,
+    "pairs": [
+      {
+        "left": "cache_on",
+        "right": "cache_off",
+        "gold": true,
+        "suggested": "complement"
+      },
+      {
+        "left": "cache_on",
+        "right": "cache_west",
+        "gold": false,
+        "suggested": null
+      },
+      {
+        "left": "cache_off",
+        "right": "cache_west",
+        "gold": false,
+        "suggested": null
+      },
+      {
+        "left": "lock_yes",
+        "right": "lock_no",
+        "gold": true,
+        "suggested": "conflict"
+      },
+      {
+        "left": "pool",
+        "right": "pool2",
+        "gold": false,
+        "suggested": "complement"
+      },
+      {
+        "left": "pool2",
+        "right": "pool3",
+        "gold": false,
+        "suggested": "duplicate"
+      },
+      {
+        "left": "pool2",
+        "right": "remote",
+        "gold": false,
+        "suggested": null
+      },
+      {
+        "left": "slow",
+        "right": "slowio",
+        "gold": false,
+        "suggested": null
+      },
+      {
+        "left": "gc",
+        "right": "cpu",
+        "gold": false,
+        "suggested": null
+      },
+      {
+        "left": "tail",
+        "right": "tail_alt",
+        "gold": false,
+        "suggested": "complement"
+      }
+    ]
+  },
+  "queries": {
+    "development": [
+      {
+        "id": "d01",
+        "hour": 10,
+        "question": "结算超时 等待队列积压",
+        "gold": {
+          "pool": 2,
+          "remote": 1
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "pool",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.01025,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "pool",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02596,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "pool",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02567,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "pool",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02633,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d02",
+        "hour": 13,
+        "question": "网关握手失败 certificate expired",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00979,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02237,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02221,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02217,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "d03",
+        "hour": 18,
+        "question": "网关 certificate expired",
+        "gold": {
+          "cert": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.01467,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.035,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.035,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.03537,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d04",
+        "hour": 24,
+        "question": "商品查询 deadlock 4040",
+        "gold": {
+          "dead": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "dead"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.01946,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "dead"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.0465,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "dead"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.04642,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "dead"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.047,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d05",
+        "hour": 27,
+        "question": "优惠券报错 coupon400",
+        "gold": {
+          "recheck": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "recheck"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.01954,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "recheck"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.04608,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "recheck"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.04592,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "recheck"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.04646,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d06",
+        "hour": 39,
+        "question": "分片回放 drift42",
+        "gold": {
+          "revoke": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "revoke"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02021,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "revoke"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.04925,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "revoke"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.0495,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "revoke"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.04921,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d07",
+        "hour": 52,
+        "question": "SERVFAIL payment",
+        "gold": {
+          "dns": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02279,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.054,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05383,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05425,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d08",
+        "hour": 56,
+        "question": "新实例冷启动很慢",
+        "gold": {
+          "cold": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02342,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05496,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05683,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05567,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "d09",
+        "hour": 64,
+        "question": "PDF 表格错行",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.02258,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05296,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05329,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.05408,
+          "false_recall": false
+        }
+      }
+    ],
+    "acceptance": [
+      {
+        "id": "t01",
+        "hour": 300,
+        "question": "分片回放 drift42",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19071,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.7295,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.66933,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69767,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t02",
+        "hour": 301,
+        "question": "商品查询 deadlock 4040",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19625,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73154,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68321,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.67321,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t03",
+        "hour": 302,
+        "question": "优惠券报错 coupon400",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.18842,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72308,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69671,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69096,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t04",
+        "hour": 303,
+        "question": "商品缺失 catalog_null",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19592,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.74,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.675,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68379,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t05",
+        "hour": 304,
+        "question": "费率偏差 rate_u1",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.188,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.7245,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68321,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68925,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t06",
+        "hour": 305,
+        "question": "磁盘只读 EROFS",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19354,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71329,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68842,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.6865,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t07",
+        "hour": 306,
+        "question": "短信发送失败 quota_exceeded",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19483,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71917,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68212,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68792,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t08",
+        "hour": 307,
+        "question": "报表导出空白",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.1915,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72771,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69596,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.67733,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t09",
+        "hour": 308,
+        "question": "登录失败 401 密码不匹配",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19592,
+          "false_recall": false
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.74271,
+          "false_recall": false
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.6975,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70771,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t10",
+        "hour": 309,
+        "question": "search synonyms disabled",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19837,
+          "false_recall": true
+        },
+        "C": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71433,
+          "false_recall": true
+        },
+        "C_reviewed": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68563,
+          "false_recall": true
+        },
+        "D": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69496,
+          "false_recall": true
+        }
+      },
+      {
+        "id": "t11",
+        "hour": 310,
+        "question": "日志刷盘失败 ENOSPC inode",
+        "gold": {
+          "disk": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19512,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [
+            "disk"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72892,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "disk"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.67679,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "disk"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68817,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t12",
+        "hour": 311,
+        "question": "结算超时 库存 RPC 延迟很高",
+        "gold": {
+          "remote": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "pool3"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 1,
+          "ms": 0.19704,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [
+            "remote",
+            "pool2",
+            "pool"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 1,
+          "ms": 0.74371,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "remote",
+            "pool2"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.7045,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "remote",
+            "pool2"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70658,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t13",
+        "hour": 312,
+        "question": "结算超时 连接池排队数增加",
+        "gold": {
+          "pool": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "pool3"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 1,
+          "ms": 0.19817,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "pool2",
+            "pool",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 1,
+          "ms": 0.74117,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "pool2",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70871,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "pool2",
+            "remote"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71033,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t14",
+        "hour": 313,
+        "question": "结算超时 根因未知",
+        "gold": {
+          "pool": 2,
+          "remote": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "pool3"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 1,
+          "ms": 0.20017,
+          "recall@3": 0.5,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 0.6131471927654584
+        },
+        "C": {
+          "ids": [
+            "remote",
+            "pool2",
+            "pool"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 1,
+          "ms": 0.75979,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "remote",
+            "pool2"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73092,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "remote",
+            "pool2"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68846,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t15",
+        "hour": 314,
+        "question": "payment resolver SERVFAIL",
+        "gold": {
+          "dns": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19162,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72975,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68967,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "dns"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69304,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t16",
+        "hour": 315,
+        "question": "网关握手失败 certificate expired",
+        "gold": {
+          "cert": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19517,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73317,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68004,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "cert"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69312,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t17",
+        "hour": 316,
+        "question": "扩容后冷启动耗时飙升",
+        "gold": {
+          "cold": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19771,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.74529,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70671,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "cold"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71058,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t18",
+        "hour": 317,
+        "question": "crc mismatch on object download",
+        "gold": {
+          "zip": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "zip"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19558,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "zip"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71996,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "zip"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69221,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "zip"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.7005,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t19",
+        "hour": 318,
+        "question": "排序服务请求 P99 抖动 CPU 正常 GC pause 激增",
+        "gold": {
+          "gc": 2,
+          "cpu": 1
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "gc",
+            "cpu"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.20392,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "gc",
+            "cpu"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.75158,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "gc",
+            "cpu"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72571,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "gc",
+            "cpu"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.7245,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t20",
+        "hour": 319,
+        "question": "排序服务请求 P99 抖动 CPU 饱和",
+        "gold": {
+          "cpu": 2,
+          "gc": 1
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "cpu",
+            "gc"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.20938,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "cpu",
+            "gc"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73879,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "cpu",
+            "gc"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70046,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "cpu",
+            "gc"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71296,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t21",
+        "hour": 320,
+        "question": "西部报价 v2 价格展示不一致",
+        "gold": {
+          "cache_west": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "cache_west",
+            "cache_off",
+            "cache_on"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.20488,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "cache_off",
+            "cache_on",
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.75529,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 0.3333333333333333,
+          "ndcg@3": 0.5
+        },
+        "C_reviewed": {
+          "ids": [
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71092,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70254,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t22",
+        "hour": 321,
+        "question": "search queue backlog",
+        "gold": {
+          "slow": 2,
+          "slowio": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19242,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.74183,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70846,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "slow",
+            "slowio"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68929,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t23",
+        "hour": 322,
+        "question": "index writer search queue backlog disk latency",
+        "gold": {
+          "slowio": 2,
+          "slow": 1
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 8e-05,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "slowio",
+            "slow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.20112,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "slowio",
+            "slow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.74483,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "slowio",
+            "slow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70375,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "slowio",
+            "slow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.681,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t24",
+        "hour": 323,
+        "question": "订阅延迟 delivery_lag 分区重新分配",
+        "gold": {
+          "tail": 2,
+          "tail_alt": 1
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.20037,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73942,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70929,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69467,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t25",
+        "hour": 324,
+        "question": "订阅延迟 delivery_lag 生产入口积压",
+        "gold": {
+          "tail_alt": 2,
+          "tail": 1
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "tail_alt",
+            "tail"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19717,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73875,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 0.7967075809905066
+        },
+        "C_reviewed": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.712,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 0.7967075809905066
+        },
+        "D": {
+          "ids": [
+            "tail",
+            "tail_alt"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72429,
+          "recall@3": 1.0,
+          "precision@3": 0.6666666666666666,
+          "mrr@3": 1.0,
+          "ndcg@3": 0.7967075809905066
+        }
+      },
+      {
+        "id": "t26",
+        "hour": 325,
+        "question": "登录 431 header too large",
+        "gold": {
+          "hdr": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19312,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.72213,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.68754,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69929,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t27",
+        "hour": 326,
+        "question": "日报跨日重复 UTC",
+        "gold": {
+          "tz": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "tz"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.20908,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "tz",
+            "lock_no",
+            "lock_yes"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.85475,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "tz"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.82846,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "tz"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.73229,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t28",
+        "hour": 327,
+        "question": "钱包余额显示负数",
+        "gold": {
+          "overflow": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [
+            "overflow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.21263,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C": {
+          "ids": [
+            "overflow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.82683,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "overflow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.78417,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "overflow"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70046,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t29",
+        "hour": 328,
+        "question": "商品价格展示不一致 华东报价 v2 缓存状态未知",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [
+            "cache_off",
+            "cache_on",
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.21654,
+          "false_recall": true
+        },
+        "C": {
+          "ids": [
+            "cache_off",
+            "cache_on",
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.82775,
+          "false_recall": true
+        },
+        "C_reviewed": {
+          "ids": [
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.80904,
+          "false_recall": true
+        },
+        "D": {
+          "ids": [
+            "cache_west"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.74746,
+          "false_recall": true
+        }
+      },
+      {
+        "id": "t30",
+        "hour": 329,
+        "question": "退款重复 退款锁 v3 幂等检查状态未知",
+        "gold": {},
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "false_recall": false
+        },
+        "B": {
+          "ids": [
+            "lock_no",
+            "lock_yes"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.23062,
+          "false_recall": true
+        },
+        "C": {
+          "ids": [
+            "lock_no",
+            "lock_yes"
+          ],
+          "stale": 0,
+          "quarantined": 2,
+          "merged": 0,
+          "ms": 0.83321,
+          "false_recall": true
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71246,
+          "false_recall": false
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.807,
+          "false_recall": false
+        }
+      },
+      {
+        "id": "t31",
+        "hour": 330,
+        "question": "server sent too many cookies",
+        "gold": {
+          "hdr": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00017,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.20933,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.85504,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "C_reviewed": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.71025,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        },
+        "D": {
+          "ids": [
+            "hdr"
+          ],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.69708,
+          "recall@3": 1.0,
+          "precision@3": 0.3333333333333333,
+          "mrr@3": 1.0,
+          "ndcg@3": 1.0
+        }
+      },
+      {
+        "id": "t32",
+        "hour": 331,
+        "question": "账户计算结果越界",
+        "gold": {
+          "overflow": 2
+        },
+        "A": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.00013,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "B": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.19571,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.75208,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "C_reviewed": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70592,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        },
+        "D": {
+          "ids": [],
+          "stale": 0,
+          "quarantined": 0,
+          "merged": 0,
+          "ms": 0.70108,
+          "recall@3": 0.0,
+          "precision@3": 0.0,
+          "mrr@3": 0,
+          "ndcg@3": 0.0
+        }
+      }
+    ]
+  },
+  "scale": {
+    "100": {
+      "A": {
+        "ids": [],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 8e-05
+      },
+      "B": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.13275
+      },
+      "C": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.36758
+      },
+      "C_reviewed": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.35804
+      },
+      "D": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.35613
+      }
+    },
+    "1000": {
+      "A": {
+        "ids": [],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.00013
+      },
+      "B": {
+        "ids": [],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.13033
+      },
+      "C": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 3.71771
+      },
+      "C_reviewed": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 3.69092
+      },
+      "D": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 3.74154
+      }
+    },
+    "5000": {
+      "A": {
+        "ids": [],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.00013
+      },
+      "B": {
+        "ids": [],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 0.14117
+      },
+      "C": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 19.74358
+      },
+      "C_reviewed": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 19.73029
+      },
+      "D": {
+        "ids": [
+          "disk"
+        ],
+        "stale": 0,
+        "quarantined": 0,
+        "merged": 0,
+        "ms": 19.55404
+      }
+    }
+  }
+}

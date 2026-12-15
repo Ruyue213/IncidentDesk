@@ -2,6 +2,10 @@
 
 IncidentDesk serves developers investigating performance or availability failures in services running as local processes. The product outcome is a traceable path from symptom, to scoped evidence, to an approved intervention, to a bounded business check. A high-quality reproducible user report is more useful than an unmeasured feature count.
 
+## v0.6 reviewed case memory
+
+[Case memory](docs/release/memory-engineering.md) connects operator review, structured local drafts, human conflict resolution, bounded hints and source-specific feedback. Keep time and feedback adjustments opt-in until independent incident cohorts demonstrate an advantage over reviewed retrieval alone. A new blind holdout should include cross-environment mismatches and contradictory procedures. Track no-match errors alongside ranking quality, tool usage, cost and verified outcomes.
+
 ## v0.5 local team pilot
 
 One operator runs IncidentDesk on a workstation and registers authorized local services. Verify that a peak in requests produces bounded admission and usable retry behavior, a private backup can be checked before a rollback, and a storage upgrade preserves retrieval quality on the frozen holdout. Record latency and ordered hits at the existing index limit before increasing it. See the [v0.5 verification record](docs/release/v0.5-verification.md).

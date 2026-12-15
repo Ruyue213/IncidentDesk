@@ -67,7 +67,7 @@ function bodySignature(body: RunInput): string {
     question.question, question.ticket, body.mode || 'fixture', body.service_id, body.incident_id || null,
     instant(body.start), instant(body.end),
     body.project_version ?? null, body.model_profile_version ?? null, body.parent_run_id ?? null,
-    body.strategy ?? 'agent', body.action_scope ?? 'read_only', body.skill_id ?? 'auto', !!body.use_memory,
+    body.strategy ?? 'agent', body.action_scope ?? 'read_only', body.skill_id ?? 'auto', !!body.use_memory, !!body.memory_experimental,
   ]);
 }
 export function submissionIntent(

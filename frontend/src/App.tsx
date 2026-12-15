@@ -11,6 +11,7 @@ import ServiceActionPanel from './ServiceActionPanel.tsx';
 import OutcomePanel from './OutcomePanel.tsx';
 import RunAuditPanel from './RunAuditPanel.tsx';
 import EvaluationCenter from './EvaluationCenter.tsx';
+import MemoryCenter from './MemoryCenter.tsx';
 import HypothesisBoard from './HypothesisBoard.tsx';
 import WorkspaceHeader from './WorkspaceHeader.tsx';
 import { DemoStart } from './InterviewDemo.tsx';
@@ -97,7 +98,8 @@ function Workspace({ initialDemo, onSession }: {
 }) {
   const [demo, setDemo] = useState(initialDemo);
   const [presentation, setPresentation] = useState(() => readStore<boolean>(localStorage, 'incidentdesk.presentation') ?? !!initialDemo);
-  const [view, setView] = useState<'investigation' | 'retrieval' | 'events' | 'usage' | 'evaluation' | 'reasoning'>('investigation');
+  const [view, setView] = useState<'investigation' | 'retrieval' | 'events' | 'usage' | 'evaluation' | 'reasoning' | 'memory'>('investigation');
+  const memoryTab = useRef<HTMLButtonElement>(null);
   const [verification, setVerification] = useState<Verification>(null);
   const demoId = demo?.session_id;
   const [runs, setRuns] = useState<Run[]>([]);
@@ -305,6 +307,7 @@ function Workspace({ initialDemo, onSession }: {
     { value: 'investigation', label: '诊断与处置', icon: 'pulse' },
     { value: 'reasoning', label: '根因验证', icon: 'route' },
     { value: 'retrieval', label: '检索审计', icon: 'layers' },
+    { value: 'memory', label: '记忆中心', icon: 'book' },
     { value: 'events', label: '关键事件', icon: 'history' },
     { value: 'usage', label: '调用与用量', icon: 'sliders' },
     { value: 'evaluation', label: '评测中心', icon: 'screen' },
@@ -362,8 +365,8 @@ function Workspace({ initialDemo, onSession }: {
           <ProgressRail run={run} demo={!!demo} canVerify={canVerify} verification={verification}
             {...activity} connection={detail.connection}/>
           <nav aria-label="任务视图" className={s.viewNav}>
-            {navigation.map(item => ['retrieval','reasoning'].includes(item.value) && run.request.mode !== 'live' ? null :
-              <button key={item.value} type="button" aria-pressed={view === item.value} onClick={() => setView(item.value)}>
+            {navigation.map(item => (item.value === 'memory' && demo) || (['retrieval','reasoning','memory'].includes(item.value) && run.request.mode !== 'live') ? null :
+              <button key={item.value} ref={item.value === 'memory' ? memoryTab : undefined} type="button" aria-pressed={view === item.value} onClick={() => setView(item.value)}>
                 <Icon name={item.icon} size={16}/>{item.label}
               </button>)}
           </nav>
@@ -372,6 +375,8 @@ function Workspace({ initialDemo, onSession }: {
           {view === 'retrieval' && run.request.mode === 'live' && <RunAuditPanel key={run.id} run={run} initiallyOpen/>}
           {view === 'events' && <EventHistory {...activity}/>}
           {view === 'evaluation' && <EvaluationCenter key={run.id} run={run}/>}
+          {view === 'memory' && !demo && run.request.mode === 'live' && <MemoryCenter key={run.id} run={run}
+            onSource={selectRun} onReview={() => setView('investigation')} />}
           {view === 'reasoning' && run.request.mode === 'live' && <HypothesisBoard key={run.id} run={run} demo={!!demo}
             eventId={detail.events.at(-1)?.event_id} referenceButton={referenceButton}/>}
           <div hidden={view !== 'investigation'}>
@@ -384,7 +389,10 @@ function Workspace({ initialDemo, onSession }: {
           {serviceAction && <ServiceActionPanel run={run} pending={!!pendingDecision} busy={busy}
             referenceButton={referenceButton} onDecision={decision => { void perform(decision); }} />}
           {isTerminal(run.status) && <OutcomePanel key={run.id} run={run} demo={!!demo} references={references}
-            onVerificationChange={setVerification} canVerify={canVerify} />}
+            onVerificationChange={setVerification} canVerify={canVerify}
+            onMemory={demo || changedProject || run.request.mode !== 'live' ? undefined : () => {
+              setView('memory'); memoryTab.current?.focus(); memoryTab.current?.scrollIntoView({ block: 'center' });
+            }} />}
           {demo && serviceAction && <details className={s.contextDetails}>
             <summary>查看原始问题与时间窗</summary>
             <TaskQuestion question={run.request.question}
