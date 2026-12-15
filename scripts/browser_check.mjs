@@ -391,7 +391,10 @@ try {
     const sections = ['辅助诊断', '人工交接', '调用与用量', '关键事件'];
     let index = 0;
     while (Date.now() - Date.parse(report.started_at) < 195000) {
-      await page.getByRole('heading', { name: sections[index++ % sections.length], exact: true }).scrollIntoViewIfNeeded();
+      const name = sections[index++ % sections.length];
+      const view = name === '调用与用量' || name === '关键事件' ? name : '诊断与处置';
+      await page.getByRole('navigation', { name: '任务视图' }).getByRole('button', { name: view }).click();
+      await page.getByRole('heading', { name, exact: true }).scrollIntoViewIfNeeded();
       await sleep(Math.min(12000, Math.max(0, 195000 - (Date.now() - Date.parse(report.started_at)))));
     }
   }

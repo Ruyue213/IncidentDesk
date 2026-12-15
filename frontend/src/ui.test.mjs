@@ -69,8 +69,55 @@ test('new tasks default to real project and a 30 minute window, without selectin
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     const sent = calls.find((item) => item.path === '/api/runs' && item.method === 'POST').body;
     assert.equal(sent.mode, 'live'); assert.equal(sent.incident_id, null);
+    assert.equal(sent.strategy, 'adaptive'); assert.equal(sent.skill_id, 'auto');
+    assert.equal(sent.use_memory, false); assert.equal(sent.action_scope, 'read_only');
     assert.equal(sent.project_version, 2); assert.equal(sent.model_profile_version, 3);
     assert.equal(sent.service_id, 'socialengine'); assert.equal(sent.parent_run_id, null);
+  } finally { await browser.close(); }
+});
+
+test('fixed plans clear proposal authority while keeping explicit memory and skill choices', async () => {
+  const { browser, page, calls } = await workspace();
+  try {
+    await page.getByRole('button', { name: '新建诊断任务', exact: true }).click();
+    await page.getByLabel('异常描述').fill('检查本轮缓存命中率下降的原因');
+    await page.getByLabel('排查技能').selectOption('cache');
+    await page.getByLabel('参考已审核经验').check();
+    await page.getByLabel('允许提出处置申请').check();
+    await page.getByLabel('诊断策略').selectOption('fixed');
+    assert.equal(await page.getByLabel('允许提出处置申请').count(), 0);
+    await page.getByRole('button', { name: '提交诊断任务', exact: true }).click();
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    const sent = calls.find(item => item.path === '/api/runs' && item.method === 'POST').body;
+    assert.equal(sent.strategy, 'fixed'); assert.equal(sent.skill_id, 'cache');
+    assert.equal(sent.use_memory, true); assert.equal(sent.action_scope, 'read_only');
+  } finally { await browser.close(); }
+});
+
+test('reviewed notes are explicitly saved with outcome revision and revoked by source run', async () => {
+  const run = makeRun({status:'SUCCEEDED',operation:null});
+  const items = [];
+  const { browser, page, calls } = await workspace([run], {route: ({path,method,body}) => {
+    if (path.endsWith('/investigation')) return {plan:{route:'investigate',skill_title:'缓存降级',skill_version:'1'},events:[],branches:[],summary_flags:[],claims:[]};
+    if (path.endsWith('/outcome')) return {outcome:{revision:4,diagnosis_assessment:'confirmed',recovery_assessment:'verified',verification_references:[]}};
+    if (path.endsWith('/memories')) {
+      if (method === 'POST') items.push({...body,run_id:run.id,expires_at:'2027-02-05'});
+      if (method === 'DELETE') items.splice(0);
+      return {items};
+    }
+  }});
+  try {
+    await page.getByRole('button',{name:'根因验证'}).click();
+    await page.getByLabel('审核笔记').fill('同样的请求复查缓存命中率');
+    await page.getByLabel('有效期').selectOption('7');
+    await page.getByRole('button',{name:'审核并保存经验'}).click();
+    await page.getByRole('button',{name:'撤销',exact:true}).click();
+    assert.equal(items.length,1);
+    assert.equal(items[0].revision,4); assert.equal(items[0].days,7);
+    await page.getByRole('button',{name:'确认撤销'}).click();
+    await page.getByText('已撤销。',{exact:false}).waitFor();
+    assert.equal(calls.find(c=>c.method==='DELETE').path,'/api/runs/run-one/memories');
+    assert.equal(items.length,0);
   } finally { await browser.close(); }
 });
 
@@ -135,6 +182,66 @@ test('saved retrieval and cloud settings are used for project searches', async (
   } finally {
     await browser.close();
   }
+});
+
+test('adaptive search saves a scoped policy and explains rejected evidence in search and audit', async () => {
+  const adaptive = {
+    enabled: true, policy: 'retrieval-v3', filtered_chunks: 2, rewritten: true,
+    rerank_reason: 'ambiguous', coverage: 0.25, threshold: 0.6, abstained: true, reason: 'below_threshold',
+  };
+  const retrieval = {
+    requested_mode: 'hybrid', effective_mode: 'hybrid', adaptive,
+    phase_counts: { fusion_candidates: 2, rerank_candidates: 2, returned: 0 },
+    reranker: { effective: 'cross_encoder', status: 'complete', pair_count: 2, resident_reused: true, queue_ms: 1.2 },
+  };
+  const { browser, page, calls } = await workspace([makeRun({ status: 'SUCCEEDED', operation: null })], {
+    route({ path, method, body }) {
+      if (path === '/api/projects/socialengine' && method === 'PUT') {
+        return { ...body, version: body.expected_version + 1, created_at: project.created_at };
+      }
+      if (path.endsWith('/knowledge/search')) return { status: 'complete', retrieval, items: [] };
+      if (path.endsWith('/retrieval')) return [{ id: 1, status: 'complete', ...retrieval }];
+      if (path.endsWith('/cloud-audit')) return { items: [] };
+    },
+  });
+  try {
+    await page.getByRole('button', { name: '项目设置', exact: true }).click();
+    await page.getByLabel('编辑项目').selectOption(project.id);
+    await page.getByLabel('候选重排').selectOption('cross_encoder');
+    await page.getByLabel('自适应检索').check();
+    await page.getByLabel('最低概念覆盖率').fill('0.6');
+    await page.getByLabel('检索范围').fill('../forbidden');
+    const save = page.getByRole('button', { name: '保存项目配置' });
+    await save.click();
+    await page.getByText('检索范围须为索引内的相对路径', { exact: false }).waitFor();
+    assert.equal(calls.filter(item => item.method === 'PUT').length, 0);
+    await page.getByLabel('检索范围').fill('runbooks/queue/');
+    await save.click();
+    await page.getByText('已保存项目 v3 · 知识库与运行历史').waitFor();
+    const config = calls.find(item => item.method === 'PUT').body.retrieval_config;
+    assert.equal(config.adaptive, true);
+    assert.equal(config.min_evidence_coverage, 0.6);
+    assert.equal(config.path_prefix, 'runbooks/queue');
+    assert.equal(await page.getByLabel('最低概念覆盖率').inputValue(), '0.6');
+    await page.getByLabel('知识库试检索').fill('queue saturation');
+    await page.getByLabel('知识库试检索').press('Enter');
+    await page.getByText('证据不足，未返回知识片段').waitFor();
+    await page.getByText(/按路径排除 2 个片段.*复用本机模型.*概念覆盖率 25%，阈值 60%/).waitFor();
+    assert.equal(await page.getByLabel('知识片段来源').count(), 0);
+    assert.equal(calls.filter(item => item.method === 'PUT').length, 1);
+    await page.getByLabel('自适应检索').uncheck();
+    await page.getByLabel('检索范围').fill('');
+    await save.click();
+    await page.getByText('已保存项目 v4 · 知识库与运行历史').waitFor();
+    assert.deepEqual(calls.filter(item => item.method === 'PUT').at(-1).body.retrieval_config, {
+      candidate_n: 50, rerank_top_n: 20, top_k: 5, reranker: 'cross_encoder',
+    });
+    await page.getByLabel('关闭设置').click();
+    await page.getByRole('button', { name: '检索审计' }).click();
+    const audit = page.getByRole('region', { name: '检索与发送记录' });
+    await audit.getByText('证据不足，未返回知识片段').waitFor();
+    await audit.getByText(/复用本机模型.*排队 1.2 ms.*覆盖率不足/).waitFor();
+  } finally { await browser.close(); }
 });
 
 test('business verification attaches evidence before saving operator outcome', async () => {
@@ -252,6 +359,34 @@ test('project knowledge, history gaps and failed business assertions remain expl
   } finally { await browser.close(); }
 });
 
+test('cancelling a trial search releases the input for a new query', async () => {
+  let finishSearch;
+  const slowSearch = new Promise(resolve => { finishSearch = resolve; });
+  const { browser, page, calls } = await workspace([], { route: async ({ path, body }) => {
+    if (path.endsWith('/knowledge/search') && body.query === 'slow') {
+      await slowSearch;
+      return { status: 'complete', items: [{ id: 'late', content: 'LATE_RESULT' }] };
+    }
+  } });
+  try {
+    await page.getByRole('button', { name: '项目设置', exact: true }).click();
+    await page.getByLabel('编辑项目').selectOption('socialengine');
+    const input = page.getByLabel('知识库试检索');
+    await input.fill('slow');
+    const started = page.waitForRequest(req => req.url().endsWith('/knowledge/search'));
+    await page.getByRole('button', { name: '检索已冻结知识版本' }).click();
+    await started;
+    await page.getByRole('button', { name: '取消试检索' }).click();
+    await page.getByText('已取消本次试检索。').waitFor();
+    await input.fill('queue');
+    await input.press('Enter');
+    await page.getByText('runbooks/queue.md:4–9').waitFor();
+    finishSearch();
+    assert.equal(await page.getByText('LATE_RESULT').count(), 0);
+    assert.equal(calls.filter(item => item.path.endsWith('/knowledge/search')).length, 2);
+  } finally { finishSearch(); await browser.close(); }
+});
+
 test('a delayed result from a previous project never populates the selected project', async () => {
   let finishSearch; let startedSearch;
   const searchDone = new Promise((resolve) => { finishSearch = resolve; });
@@ -270,11 +405,14 @@ test('a delayed result from a previous project never populates the selected proj
     await page.getByLabel('知识库试检索').fill('queue');
     await page.getByRole('button', { name: '检索已冻结知识版本' }).click();
     await searchStarted;
+    const cancelled = page.waitForEvent('requestfailed', {
+      predicate: request => request.url().endsWith('/socialengine/knowledge/search'),
+      timeout: 5000,
+    });
     await page.getByLabel('编辑项目').selectOption('other-service');
     await page.getByText('2 个文档 · 4 个片段', { exact: false }).waitFor();
-    const response = page.waitForResponse((value) => value.url().endsWith('/socialengine/knowledge/search'));
-    finishSearch(); await response;
-    await page.waitForTimeout(80);
+    finishSearch();
+    await cancelled;
     assert.equal(await page.getByLabel('本机项目目录').inputValue(), '/local/Other');
     assert.equal(await page.getByLabel('知识库试检索').inputValue(), '');
     assert.equal(await page.getByText('STALE_PROJECT_RESULT').count(), 0);

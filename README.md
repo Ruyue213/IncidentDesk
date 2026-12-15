@@ -10,6 +10,14 @@ IncidentDesk connects an agent to a service you own: local logs, health checks, 
 
 **Status: local engineering beta.** The supported deployment is one operating-system user on one machine, with the web interface bound to `127.0.0.1`. The verified model integration is DeepSeek. This is an operator workbench for local-process services; remote hosts, Docker/Kubernetes management, and shared production deployments are outside the current support contract. A valid citation is evidence provenance, not proof of a correct diagnosis.
 
+## What a diagnosis records
+
+The workbench defaults to read-only adaptive diagnosis. It checks the registered service and business request in parallel, then selects additional evidence when the results disagree or the question requires more context. You can compare this with fixed collection and model-directed tool selection. Enable proposals on an individual task to request a change. Execution still requires approval of the exact preview.
+
+Inspect each hypothesis against its citations, review counterevidence and replay the saved events. A verified outcome can inform future tasks through a short note you approve. Reuse is opt-in and limited to the same project registration version. [Operator guide and trial results](docs/release/adaptive-investigations.md) · [Policy regression suite](evals/policy-v1/README.md) · [Adaptive retrieval measurements](docs/release/adaptive-retrieval-v3.md) · [Skills and optional MCP](docs/EXTENSIONS.md)
+
+![Hypotheses and source snapshots in the isolated RouteLab exercise](docs/release/investigation-board.png)
+
 ## Try it
 
 Requirements: Python **3.12**, macOS or Linux, and `ps`. Windows is unsupported. The release wheel includes the built web interface and explicitly labeled synthetic fixtures; Node.js is needed only when building from source.
@@ -28,12 +36,18 @@ Open [the local workbench](http://127.0.0.1:8787). `serve` runs the API and work
 
 For a no-credential installation check, use `incidentdesk serve --offline`. This selects a **scripted test model** for synthetic fixtures. It does not perform offline LLM inference and its reports must not be used as real diagnoses.
 
+### Run the isolated interview scenario from source
+
+After installing source dependencies and building the frontend, double-click [启动面试演示.command](启动面试演示.command) on macOS or run `.venv/bin/python scripts/interview_demo.py start` and open [the local workbench](http://127.0.0.1:8791). The interface is in Chinese. [Follow the walkthrough](README.zh-CN.md#面试演示源码版) to inspect a healthy HTTP endpoint with an incorrect distance, review evidence, approve or reject a one-line configuration change, repeat the business probe and save your assessment.
+
+An offline script drives the model turns. The HTTP service, file writes, approvals and probes run locally in a disposable workspace. No API key is needed. Pinned retrieval models are reused if installed. Pass `--lexical` on first start for BM25 only. Reopening preserves progress. **复位演示** discards the current session and restores the fault. Use `.venv/bin/python scripts/interview_demo.py stop` to shut it down.
+
 ### Diagnose your own service
 
 1. Open **Project and model settings**. Register a project root, allowed log paths, and available local health/metrics endpoints. Use the collection probe to inspect actual source availability.
 2. Configure the DeepSeek endpoint, model identifier, API key, reasoning option, and spending limits. Saving settings does not validate a provider connection; the explicit tool-call connection test is billable.
 3. Create a **real local project** task. State the observed symptom, affected operation, and relevant time window. Open report citations to compare the captured evidence with the model's explanation.
-4. Continue a finished diagnosis with a follow-up question. This creates a linked task and collects fresh evidence rather than silently editing the earlier report.
+4. Follow up on a finished diagnosis within the same registration version. This creates a linked task and collects fresh evidence. After a registration change, start a new diagnosis.
 5. To permit managed actions, register the executable/argument array and editable text configuration files first. A proposed action shows the exact frozen parameters or diff. Approval authorizes that specific proposal; it is checked again immediately before execution.
 
 A registered command is an argument array such as `["/absolute/project/bin/server", "--port", "18080"]`. The agent cannot invent an arbitrary shell command. Existing external processes remain readable observations; they are not taken over by process name. Managed execution supports direct, single-process services rather than supervisor/reloader process trees.

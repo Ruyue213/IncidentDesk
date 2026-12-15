@@ -32,6 +32,9 @@ incidentdesk = "incident_desk.__main__:console_main"
 rag = [
     "sentence-transformers>=5,<6",
 ]
+mcp = [
+    "mcp>=1.26,<2",
+]
 
 [dependency-groups]
 dev = [

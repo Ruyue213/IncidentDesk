@@ -6,6 +6,7 @@ import fcntl
 import json
 import os
 import signal
+import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -61,6 +62,22 @@ class WorkerLock:
             self.file.close()
 
 
+def observation_status(message):
+    """ToolMessage success describes dispatch. Collection can still be unavailable."""
+    if getattr(message, "status", None) == "error":
+        return "error"
+    content = getattr(message, "content", None)
+    if isinstance(content, str):
+        try:
+            content = json.loads(content)
+        except (ValueError, RecursionError):
+            return "success"
+    value = content.get("status") if isinstance(content, dict) else None
+    if value in ("complete", "partial", "unavailable", "refused", "degraded", "error"):
+        return value
+    return "success"
+
+
 class RuntimeGuard(AgentMiddleware):
     def __init__(self, repository: Repository, run_id: str, settings: Settings):
         self.repository = repository
@@ -108,11 +125,12 @@ class RuntimeGuard(AgentMiddleware):
         run = await self.repository.get_run(self.run_id)
         live = run["request"].get("mode") == "live"
         call = request.tool_call
+        started = time.monotonic()
         if live:
             await self.repository.record_event(
                 self.run_id,
                 "tool.started",
-                {"tool": call["name"]},
+                {"tool": call["name"], "call_id": call["id"]},
                 f"tool-start:{self.run_id}:{call['id']}",
             )
         try:
@@ -122,7 +140,12 @@ class RuntimeGuard(AgentMiddleware):
                 await self.repository.record_event(
                     self.run_id,
                     "tool.finished",
-                    {"tool": call["name"], "status": "error"},
+                    {
+                        "tool": call["name"],
+                        "status": "error",
+                        "call_id": call["id"],
+                        "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                    },
                     f"tool-end:{self.run_id}:{call['id']}",
                 )
             raise
@@ -130,7 +153,12 @@ class RuntimeGuard(AgentMiddleware):
             await self.repository.record_event(
                 self.run_id,
                 "tool.finished",
-                {"tool": call["name"], "status": getattr(result, "status", "success")},
+                {
+                    "tool": call["name"],
+                    "status": observation_status(result),
+                    "call_id": call["id"],
+                    "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                },
                 f"tool-end:{self.run_id}:{call['id']}",
             )
         return result
@@ -210,6 +238,8 @@ class Worker:
             if (
                 previous["request"]["service_id"] != request.service_id
                 or previous["request"]["mode"] != request.mode
+                or previous["request"].get("project_version") != request.project_version
+                or previous["status"] not in TERMINAL
             ):
                 raise ValueError("Follow-up must stay within the original project and mode")
             session.previous = {
@@ -235,10 +265,16 @@ class Worker:
             raise
         self.models.append(model)
         self.models_by_run[run_id] = model
+        guard = RuntimeGuard(self.repository, run_id, settings)
+        middleware = [guard]
+        if request.mode == "live" and request.strategy in {"fixed", "adaptive"}:
+            from incident_desk.agent.adaptive import InvestigationControl
+
+            middleware.append(InvestigationControl(session, guard))
         graph = session.graph(
             model=model,
             checkpointer=saver,
-            middleware=[RuntimeGuard(self.repository, run_id, settings)],
+            middleware=middleware,
             ticket_writer=ticket if request.mode == "fixture" else None,
             action_writer=action if request.mode == "live" else None,
         )
@@ -283,6 +319,38 @@ class Worker:
             proposal = ServiceActionRequest.model_validate(requests[0]["args"]).model_dump(
                 mode="json"
             )
+            if (
+                run["request"].get("action_scope") == "read_only"
+                or run["request"].get("strategy") == "fixed"
+            ):
+                raise InvalidModelOutput("This run is read-only")
+            if run["request"].get("action_scope") == "propose":
+                from incident_desk.agent.investigation import action_observation
+                from incident_desk.schemas import Reference, validate_references
+
+                obtained = {
+                    item["id"]: item for item in await self.repository.list_evidence(run_id)
+                }
+                refs = [Reference.model_validate(ref) for ref in proposal["references"]]
+                validate_references(refs, obtained)
+                if not any(action_observation(obtained[ref.id]) for ref in refs):
+                    raise InvalidModelOutput(
+                        "A service operation requires current runtime evidence"
+                    )
+                if proposal["action"] == "update_config":
+
+                    def matches_config(item):
+                        meta = item.get("provenance") or {}
+                        return (
+                            item["source"] == "project_file"
+                            and meta.get("registered_config_file") is True
+                            and meta.get("editable") is True
+                            and meta.get("path") == proposal["path"]
+                            and meta.get("file_sha256") == proposal["expected_sha256"]
+                        )
+
+                    if not any(matches_config(obtained[ref.id]) for ref in refs):
+                        raise InvalidModelOutput("Cite the exact registered configuration snapshot")
             if run["operation"]:
                 params = run["operation"]["params"]
                 if params.get("request") != proposal:
@@ -302,13 +370,32 @@ class Worker:
         """Explicit bounded feedback, preserving model/tool/time/cost accounting and checkpoints."""
         while True:
             try:
-                return session.validate(state.values)
+                report = session.validate(state.values)
+                if session.request.mode == "live":
+                    from incident_desk.agent.investigation import review_claims
+
+                    review = review_claims(report, session.snapshots)
+                    await self.repository.record_event(
+                        run_id,
+                        "investigation.review",
+                        {
+                            "count": len(review["claims"]),
+                            "flagged": sum(bool(c["flags"]) for c in review["claims"])
+                            + int(bool(review["summary_flags"])),
+                        },
+                        f"review:{run_id}",
+                    )
+                return report
             except ValueError as error:
                 if session.request.mode != "live":
                     raise
+                from incident_desk.agent.investigation import binding_feedback
                 from incident_desk.agent.report_repair import feedback_for_report
 
                 feedback = feedback_for_report(state.values, session.snapshots)
+                feedback += binding_feedback(
+                    state.values, session.snapshots, strict=session.request.strategy == "adaptive"
+                )
                 await self.repository.consume_report_repair(
                     run_id, "Diagnosis references failed validation", limit=2
                 )
@@ -394,7 +481,7 @@ class Worker:
                 )
                 return True
             else:
-                update = None if state.created_at else session.input()
+                update = None
             await self.repository.transition(run_id, "RUNNING")
             run = await self.repository.get_run(run_id)
             remaining = session.settings.active_seconds - run["active_seconds"]
@@ -403,6 +490,14 @@ class Worker:
             await self.repository.begin_active(run_id)
             try:
                 async with asyncio.timeout(remaining):
+                    if not state.created_at:
+                        if session.request.mode == "live":
+                            from incident_desk.agent.adaptive import prepare
+
+                            await prepare(
+                                session, RuntimeGuard(self.repository, run_id, session.settings)
+                            )
+                        update = session.input()
                     await graph.ainvoke(update, config)
             finally:
                 await self.repository.finish_active(
@@ -669,6 +764,7 @@ class Worker:
                                 ("incident_desk.schemas", name)
                                 for name in (
                                     "Diagnosis",
+                                    "ClaimBinding",
                                     "Reference",
                                     "TicketDraft",
                                     "TicketRequest",

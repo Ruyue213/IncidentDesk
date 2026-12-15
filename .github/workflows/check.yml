@@ -65,6 +65,15 @@ jobs:
           node --test src/ui.test.mjs
       - name: Backend, safety, recovery, and synthetic retrieval tests
         run: uv run --frozen pytest -q
+      - name: Offline policy regression and optional MCP interoperability
+        run: |
+          uv run --frozen python scripts/evaluate_policies.py --output "${{ runner.temp }}/policy-v1.json"
+          uv run --frozen --extra mcp pytest -q tests/test_extension_mcp.py
+      - name: Disposable diagnosis, approval and business verification
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+        run: node scripts/interview_acceptance.mjs --lexical
       - name: Build sdist and wheel from curated resources
         run: uv build --out-dir dist
       - name: Export locked core dependency constraints

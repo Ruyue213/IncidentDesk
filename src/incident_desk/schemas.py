@@ -28,6 +28,13 @@ class RunInput(StrictModel):
     retrieval_mode: Literal["lexical", "dense", "hybrid"] | None = None
     retrieval_config: RetrievalConfig | None = None
     cloud_policy: CloudPolicy | None = None
+    strategy: Literal["agent", "fixed", "adaptive"] = "agent"
+    # None preserves pre-upgrade persisted runs. The API resolves it on admission.
+    action_scope: Literal["read_only", "propose"] | None = None
+    skill_id: Literal[
+        "auto", "availability", "latency", "pool", "cache", "deployment", "correctness", "general"
+    ] = "auto"
+    use_memory: bool = False
     start: datetime
     end: datetime
 
@@ -46,6 +53,15 @@ class RunInput(StrictModel):
             raise ValueError("diagnostic window cannot exceed 24 hours")
         if self.mode == "fixture" and (self.service_id != "checkout-api" or not self.incident_id):
             raise ValueError("fixture runs require checkout-api and an incident ID")
+        if self.mode == "fixture" and (
+            self.strategy != "agent"
+            or self.use_memory
+            or self.skill_id != "auto"
+            or self.action_scope is not None
+        ):
+            raise ValueError("Investigation options require a live project")
+        if self.strategy == "fixed" and self.action_scope == "propose":
+            raise ValueError("Fixed collection is read-only")
         return self
 
 
@@ -97,6 +113,15 @@ class ServiceActionRequest(StrictModel):
         return self
 
 
+class ClaimBinding(StrictModel):
+    """Per-hypothesis zero-based indices in the two separate evidence arrays."""
+
+    hypothesis: int = Field(ge=0, le=4)
+    support: list[Annotated[int, Field(ge=0, le=9)]] = Field(max_length=10)
+    against: list[Annotated[int, Field(ge=0, le=9)]] = Field(max_length=10)
+    next_check: str = Field(min_length=2, max_length=200)
+
+
 class Diagnosis(StrictModel):
     """Observed facts, tentative causes, opposing evidence, and next checks."""
 
@@ -108,6 +133,7 @@ class Diagnosis(StrictModel):
     recommended_checks: list[str] = Field(min_length=1, max_length=8)
     needs_human: bool
     ticket_draft: TicketDraft | None = None
+    bindings: list[ClaimBinding] = Field(default_factory=list, max_length=5)
 
 
 def snapshot(item: dict) -> dict:

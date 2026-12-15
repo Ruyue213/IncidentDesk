@@ -33,6 +33,7 @@ BUSINESS_TOOLS = frozenset(
         "inspect_project",
         "get_metric_history",
         "run_business_probe",
+        "recall_snapshot",
     }
 )
 DISALLOWED_TOOLS = frozenset(

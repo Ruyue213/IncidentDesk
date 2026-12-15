@@ -31,6 +31,10 @@ export default function NewRunDialog({ open, incidents, projects, modelSettings,
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [ticket, setTicket] = useState(false);
+  const [strategy, setStrategy] = useState<NonNullable<RunInput['strategy']>>('adaptive');
+  const [skill, setSkill] = useState('auto');
+  const [memory, setMemory] = useState(false);
+  const [propose, setPropose] = useState(false);
   const [error, setError] = useState('');
   const [restored, setRestored] = useState(false);
   const pendingKey = parent ? `${PENDING_KEY}.${parent.id}` : PENDING_KEY;
@@ -47,9 +51,13 @@ export default function NewRunDialog({ open, incidents, projects, modelSettings,
   useEffect(() => {
     if (!open) { dialog.current?.close(); return; }
     setError(''); setTicket(false); setRestored(false); setQuestion('');
+    setStrategy(parent?.request.strategy || 'adaptive'); setSkill(parent?.request.skill_id || 'auto');
+    setMemory(false); setPropose(false);
     const previous = readStore<SubmissionIntent>(localStorage, pendingKey);
     if (previous?.key && previous.body && (previous.body.parent_run_id || null) === (parent?.id || null)) {
       const body = previous.body; const restoredQuestion = restoreQuestion(body.question);
+      setStrategy(body.strategy || 'agent'); setSkill(body.skill_id || 'auto');
+      setMemory(!!body.use_memory); setPropose(body.action_scope === 'propose');
       setMode(body.mode || 'fixture'); setServiceId(body.service_id); setIncidentId(body.incident_id || '');
       setProjectVersion(body.project_version ?? null); setModelVersion(body.model_profile_version ?? null);
       setQuestion(body.mode === 'live' ? body.question : restoredQuestion.question);
@@ -83,7 +91,8 @@ export default function NewRunDialog({ open, incidents, projects, modelSettings,
       const previous = readStore<SubmissionIntent>(localStorage, pendingKey);
       const sameDisplayedTime = (field: 'start' | 'end', value: string) => previous?.body?.[field] && beijingInput(previous.body[field]) === value ? previous.body[field] : toIso(value);
       const body: RunInput = { mode, question: composeQuestion(question, mode === 'fixture' && ticket), service_id: serviceId,
-        ...(mode === 'fixture' ? { incident_id: incidentId } : { incident_id: null, project_version: projectVersion }),
+        ...(mode === 'fixture' ? { incident_id: incidentId } : { incident_id: null, project_version: projectVersion,
+          strategy, skill_id: skill, use_memory: memory, action_scope: propose && strategy !== 'fixed' ? 'propose' : 'read_only' }),
         model_profile_version: modelVersion, parent_run_id: parent?.id || null,
         start: sameDisplayedTime('start', start), end: sameDisplayedTime('end', end) };
       if (body.question.length < 5 || body.question.length > 4000) throw new Error('问题需为 5–4000 个字符（含工单申请说明）。');
@@ -106,19 +115,38 @@ export default function NewRunDialog({ open, incidents, projects, modelSettings,
       <p className={s.muted}>{parent ? '新任务保留父任务上下文，并可在新的时间窗继续采集。原任务和报告会完整保留。' : '选择真实项目，描述你想查清的问题。任务在后台执行，关闭页面不会取消任务。'}</p>
       {!parent && <label>任务来源<select aria-label="任务来源" value={mode} onChange={(event) => {
         const next = event.target.value as 'live' | 'fixture'; setMode(next); setRestored(false); setTicket(false);
+        setMemory(false); setPropose(false);
         if (next === 'fixture' && incidents[0]) selectIncident(incidents[0]);
         else { const project = projects[0]; setServiceId(project?.id || ''); setProjectVersion(project?.version ?? null); setIncidentId(''); setQuestion(''); recentWindow(); }
       }}><option value="live">真实本机项目</option><option value="fixture">Demo · 固定模拟案例</option></select></label>}
       {mode === 'fixture' ? <><div className={s.inlineInfo}>模拟模式仅使用固定案例证据，不代表你的本机服务状态。</div><label>案例<select aria-label="选择模拟案例" value={incidentId} required disabled={!!parent} onChange={(event) => { const selected = incidents.find((item) => item.incident_id === event.target.value); if (selected) selectIncident(selected); }}>
         {!incidents.length && <option value="">暂无可用模拟案例</option>}{incidents.map((incident) => <option key={incident.incident_id} value={incident.incident_id || ''}>{incident.incident_id} · {incident.question.slice(0, 36)}</option>)}
-      </select></label></> : <><label>真实项目<select aria-label="真实项目" value={serviceId} required disabled={!!parent} onChange={(event) => { const project = projects.find((item) => item.id === event.target.value); setServiceId(event.target.value); setProjectVersion(project?.version ?? null); setRestored(false); }}>
+      </select></label></> : <><label>真实项目<select aria-label="真实项目" value={serviceId} required disabled={!!parent} onChange={(event) => { const project = projects.find((item) => item.id === event.target.value); setServiceId(event.target.value); setProjectVersion(project?.version ?? null); setRestored(false); setMemory(false); setPropose(false); }}>
         {!projects.length && <option value="">请先注册本机项目</option>}{serviceId && !currentProject && <option value={serviceId}>{serviceId} · 历史配置</option>}{projects.map((project) => <option key={project.id} value={project.id}>{project.name} · v{project.version}</option>)}
       </select></label>{!projects.length ? <button type="button" className={s.secondaryButton} onClick={onSettings}>注册真实项目</button> : <p className={s.muted}>{currentProject?.root || serviceId} · 绑定项目 v{projectVersion ?? '未确认'} · 模型 v{modelVersion ?? '服务端默认'}</p>}
       <div className={s.windowPresets}><span>采集时间窗</span>{[15, 30, 60, 180].map((minutes) => <button type="button" key={minutes} onClick={() => recentWindow(minutes)}>最近 {minutes < 60 ? `${minutes} 分钟` : `${minutes / 60} 小时`}</button>)}</div></>}
       <label>{parent ? '追问内容' : '异常描述'}<textarea aria-label="异常描述" minLength={5} maxLength={4000} required value={question} placeholder={parent ? '例如：核对重启后的错误率，原来的判断是否仍然成立？' : '例如：服务响应变慢，请检查最近的日志、进程和配置，定位可能原因并说明证据。'} onChange={(event) => setQuestion(event.target.value)} rows={4} /></label>
       <div className={s.timeFields}><label>开始时间（北京时间）<input aria-label="开始时间" type="datetime-local" required value={start} onChange={(event) => setStart(event.target.value)} /></label><label>结束时间（北京时间）<input aria-label="结束时间" type="datetime-local" required value={end} onChange={(event) => setEnd(event.target.value)} /></label></div>
       {mode === 'fixture' && <label className={s.checkboxCard}><input aria-label="申请人工交接工单" type="checkbox" checked={ticket} onChange={(event) => setTicket(event.target.checked)} /><span><strong>需要人工交接工单</strong><small>先展示冻结草案，只有你明确批准后才会创建。</small></span></label>}
-      {mode === 'live' && <p className={s.muted}>诊断读取允许的本机证据；重启与修改配置须另行核对操作预览并批准。</p>}
+      {mode === 'live' && <>
+        <div className={s.timeFields}>
+          <label>诊断策略<select aria-label="诊断策略" value={strategy} onChange={e => {
+            setStrategy(e.target.value as typeof strategy); if (e.target.value === 'fixed') setPropose(false);
+          }}>
+            <option value="adaptive">自适应诊断</option><option value="agent">自主 Agent</option><option value="fixed">固定采集</option>
+          </select></label>
+          <label>排查技能<select aria-label="排查技能" value={skill} onChange={e => setSkill(e.target.value)}>
+            <option value="auto">按问题匹配</option><option value="availability">服务不可用</option><option value="correctness">业务结果异常</option>
+            <option value="latency">延迟回归</option><option value="pool">连接池耗尽</option><option value="cache">缓存降级</option>
+            <option value="deployment">发布回归</option><option value="general">综合排查</option>
+          </select></label>
+        </div>
+        <p className={s.muted}>{{adaptive:'先并行核查可用性和业务响应，遇到异常或证据冲突时深入排查。', agent:'由模型决定取证顺序，所选技能仅提供排查方向。', fixed:'按技能清单采集后直接生成报告。仅限只读，不再追加工具。'}[strategy]}</p>
+        <label className={s.checkboxCard}><input type="checkbox" checked={memory} onChange={e => setMemory(e.target.checked)}/>
+          <span><strong>参考已审核经验</strong><small>允许将同项目、同版本的相关笔记随问题发送给模型。本次仍须重新取证。</small></span></label>
+        {strategy !== 'fixed' && <label className={s.checkboxCard}><input type="checkbox" checked={propose} onChange={e => setPropose(e.target.checked)}/>
+          <span><strong>允许提出处置申请</strong><small>默认只读。勾选后可提交重启或修改配置的预览，每次执行仍需你单独批准。</small></span></label>}
+      </>}
       {restored && <div className={s.inlineInfo}>已恢复上次未确认的提交及其配置版本。保留原内容重试将复用同一请求标识。</div>}
       {error && <div className={s.inlineError} role="alert">{error}</div>}
       <div className={s.dialogFooter}><button type="button" className={s.secondaryButton} onClick={onClose}>暂不提交</button><button type="submit" className={s.primaryButton} disabled={busy || !serviceId} aria-label="提交诊断任务">{busy ? '正在提交…' : parent ? '提交追问任务' : '提交诊断任务'}<Icon name="arrow" size={16} /></button></div>

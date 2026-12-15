@@ -163,6 +163,7 @@ class LocalCrossEncoder:
             "timeout_seconds": self.timeout_seconds,
             "installation_integrity": "setup SHA256 manifest and required-file sizes",
             "isolation": "new_process_per_call_model_load_included",
+            "adaptive_isolation": "bounded_resident_worker",
         }
 
     def _command(self):
@@ -179,7 +180,7 @@ class LocalCrossEncoder:
             str(os.getpid()),
         ]
 
-    def score(self, query: str, passages: list[str], *, cancel_event=None) -> dict:
+    def _payload(self, query, passages, cancel_event):
         _validate_input(query, passages)
         if cancel_event is not None and cancel_event.is_set():
             raise RerankerUnavailable(
@@ -191,13 +192,16 @@ class LocalCrossEncoder:
         payload = json.dumps({"query": query, "passages": passages}, ensure_ascii=False).encode()
         if len(payload) > MAX_INPUT_BYTES:
             raise ValueError("Reranker input exceeds the byte budget")
+        return payload
+
+    @contextlib.contextmanager
+    def _file_lock(self):
         self.local_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         descriptor = os.open(
             self.local_dir / "reranker-inference.lock",
             os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0),
             0o600,
         )
-        started = time.perf_counter()
         with os.fdopen(descriptor, "r+b") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -206,11 +210,23 @@ class LocalCrossEncoder:
                     "reranker_busy", "Another local rerank is running"
                 ) from None
             try:
-                return self._score_process(payload, len(passages), started, cancel_event)
+                yield
             finally:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
-    def _score_process(self, payload, count, started, cancel_event=None):
+    def score(self, query: str, passages: list[str], *, cancel_event=None) -> dict:
+        payload = self._payload(query, passages, cancel_event)
+        with self._file_lock():
+            return self._score_process(payload, len(passages), time.perf_counter(), cancel_event)
+
+    def score_resident(self, query: str, passages: list[str], *, cancel_event=None) -> dict:
+        from incident_desk.knowledge.resident import resident
+
+        payload = self._payload(query, passages, cancel_event)
+        return resident.score(self, payload, len(passages), cancel_event)
+
+    @staticmethod
+    def _environment():
         # Do not inherit provider credentials, proxies, .env discovery or user Python hooks.
         env = {
             key: os.environ[key]
@@ -227,10 +243,13 @@ class LocalCrossEncoder:
             OMP_NUM_THREADS="2",
             MKL_NUM_THREADS="2",
         )
+        return env
+
+    def _score_process(self, payload, count, started, cancel_event=None):
         with tempfile.TemporaryFile() as output:
             process = subprocess.Popen(
                 self._command(),
-                env=env,
+                env=self._environment(),
                 stdin=subprocess.PIPE,
                 stdout=output,
                 stderr=subprocess.DEVNULL,
@@ -336,20 +355,10 @@ def _watch_parent(expected_parent):
         time.sleep(0.1)
 
 
-def _worker(local_dir, timeout_seconds, parent_pid=None):
-    # A hard child-side ceiling also handles a parent process dying mid-request.
-    signal.setitimer(signal.ITIMER_REAL, min(122, timeout_seconds + 2))
-    threading.Thread(target=_watch_parent, args=(parent_pid or os.getppid(),), daemon=True).start()
-    payload = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
-    if len(payload) > MAX_INPUT_BYTES:
-        raise ValueError("Worker input is too large")
-    body = json.loads(payload)
-    query, passages = body["query"], body["passages"]
-    _validate_input(query, passages)
+def _load(local_dir):
     model = LocalCrossEncoder(local_dir)
     if model.status()["state"] != "ready":
         raise ValueError("Pinned local model is unavailable")
-    started = time.perf_counter()
     with contextlib.redirect_stdout(sys.stderr):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -371,7 +380,16 @@ def _worker(local_dir, timeout_seconds, parent_pid=None):
             .to("cpu")
             .eval()
         )
-        loaded = time.perf_counter()
+        return torch, tokenizer, network
+
+
+def _infer(payload, model, load_ms):
+    body = json.loads(payload)
+    query, passages = body["query"], body["passages"]
+    _validate_input(query, passages)
+    torch, tokenizer, network = model
+    started = time.perf_counter()
+    with contextlib.redirect_stdout(sys.stderr):
         features, truncation = _prepare_pairs(tokenizer, query, passages)
         scores = []
         with torch.inference_mode():
@@ -384,8 +402,8 @@ def _worker(local_dir, timeout_seconds, parent_pid=None):
     result = {
         "scores": scores,
         "pair_count": len(passages),
-        "model_load_ms": round((loaded - started) * 1000, 3),
-        "inference_ms": round((time.perf_counter() - loaded) * 1000, 3),
+        "model_load_ms": load_ms,
+        "inference_ms": round((time.perf_counter() - started) * 1000, 3),
         "truncation": truncation,
         "max_pair_tokens": MAX_PAIR_TOKENS,
         "max_query_tokens": MAX_QUERY_TOKENS,
@@ -393,7 +411,6 @@ def _worker(local_dir, timeout_seconds, parent_pid=None):
         "score_type": "raw_logit",
         "device": "cpu",
         "dtype": "float32",
-        "isolation": "new_process_per_call_model_load_included",
         "peak_rss_mib": round(
             resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             / (1024 * 1024 if sys.platform == "darwin" else 1024),
@@ -401,7 +418,37 @@ def _worker(local_dir, timeout_seconds, parent_pid=None):
         ),
     }
     _validated_scores(result, len(passages))
-    print(json.dumps(result, allow_nan=False))
+    return result
+
+
+def _worker(local_dir, timeout_seconds, parent_pid=None, resident=False):
+    # Watchdog persists across requests, while every inference has its own hard deadline.
+    threading.Thread(target=_watch_parent, args=(parent_pid or os.getppid(),), daemon=True).start()
+    model = None
+    while True:
+        signal.setitimer(signal.ITIMER_REAL, 100 if resident else timeout_seconds + 2)
+        payload = sys.stdin.buffer.readline(MAX_INPUT_BYTES + 2)
+        if not payload:
+            return
+        payload = payload.removesuffix(b"\n")
+        if len(payload) > MAX_INPUT_BYTES:
+            raise ValueError("Worker input is too large")
+        signal.setitimer(signal.ITIMER_REAL, timeout_seconds + 2)
+        load_ms = 0.0
+        if model is None:
+            started = time.perf_counter()
+            model = _load(local_dir)
+            load_ms = round((time.perf_counter() - started) * 1000, 3)
+        result = _infer(payload, model, load_ms)
+        if resident:
+            result["input_sha256"] = hashlib.sha256(payload).hexdigest()
+        del payload
+        result["isolation"] = (
+            "bounded_resident_worker" if resident else "new_process_per_call_model_load_included"
+        )
+        print(json.dumps(result, allow_nan=False), flush=True)
+        if not resident:
+            return
 
 
 def main():
@@ -409,11 +456,12 @@ def main():
     parser.add_argument("--local-dir", type=Path, required=True)
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--resident", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--timeout-seconds", type=float, default=TIMEOUT_SECONDS)
     parser.add_argument("--parent-pid", type=int, default=None, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:
-        _worker(args.local_dir, args.timeout_seconds, args.parent_pid)
+        _worker(args.local_dir, args.timeout_seconds, args.parent_pid, args.resident)
     else:
         print(
             json.dumps(

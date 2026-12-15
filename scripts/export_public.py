@@ -23,6 +23,7 @@ FILES = (
     "LICENSE",
     "README.md",
     "README.zh-CN.md",
+    "启动面试演示.command",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "ROADMAP.md",
@@ -34,6 +35,7 @@ FILES = (
     "frontend/vite.config.ts",
     "docs/PRODUCT.md",
     "docs/OUTCOMES.md",
+    "docs/EXTENSIONS.md",
     "docs/ARCHITECTURE.md",
 )
 PATTERNS = (
@@ -107,7 +109,7 @@ def export(destination: Path):
             target = destination / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
-            target.chmod(0o644)
+            target.chmod(0o755 if path.name == "启动面试演示.command" else 0o644)
             manifest[relative.as_posix()] = hashlib.sha256(target.read_bytes()).hexdigest()
         (destination / "public-source-manifest.json").write_text(
             json.dumps({"schema": 1, "files": manifest}, indent=2, sort_keys=True) + "\n"

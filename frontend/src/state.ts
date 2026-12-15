@@ -5,6 +5,7 @@ export const EVENT_KINDS = [
   'operation.frozen', 'operation.decided', 'ticket.created',
   'action.started', 'action.finished', 'tool.started', 'tool.finished',
   'report.validation_failed',
+  'investigation.route', 'investigation.context', 'investigation.stopped', 'investigation.review',
 ] as const;
 export const isTerminal = (status: RunStatus) => ['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(status);
 export interface EventCache { cursor: number; events: BusinessEvent[] }
@@ -66,6 +67,7 @@ function bodySignature(body: RunInput): string {
     question.question, question.ticket, body.mode || 'fixture', body.service_id, body.incident_id || null,
     instant(body.start), instant(body.end),
     body.project_version ?? null, body.model_profile_version ?? null, body.parent_run_id ?? null,
+    body.strategy ?? 'agent', body.action_scope ?? 'read_only', body.skill_id ?? 'auto', !!body.use_memory,
   ]);
 }
 export function submissionIntent(

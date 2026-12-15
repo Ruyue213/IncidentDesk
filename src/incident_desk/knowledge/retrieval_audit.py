@@ -46,9 +46,40 @@ def _numeric_fields(value, names):
     }
 
 
+def _adaptive_fields(adaptive):
+    result = _numeric_fields(
+        adaptive,
+        {"enabled", "filtered_chunks", "rewritten", "coverage", "threshold", "abstained"},
+    )
+    for key, allowed in {
+        "policy": ("retrieval-v2", "retrieval-v3"),
+        "rerank_reason": (
+            "disabled",
+            "ambiguous",
+            "no_candidates",
+            "clear_leader",
+            "single_candidate",
+            "no_query_terms",
+        ),
+        "reason": (
+            "disabled",
+            "no_candidates",
+            "lexical_support",
+            "semantic_support",
+            "below_threshold",
+            "no_query_terms",
+            "missing_identifier",
+        ),
+    }.items():
+        if adaptive.get(key) in allowed:
+            result[key] = adaptive[key]
+    return result
+
+
 def _trace(batch):
     retrieval = batch.get("retrieval") or {}
     reranker = retrieval.get("reranker") or {}
+    adaptive = retrieval.get("adaptive") or {}
     # No free-form exception text, query, passage, or arbitrary batch keys are copied.
     model = reranker.get("model") or {}
     return {
@@ -68,8 +99,11 @@ def _trace(batch):
                 "reranker",
                 "policy_version",
                 "reranker_fingerprint",
+                "adaptive",
+                "min_evidence_coverage",
             }
         },
+        **({"adaptive": _adaptive_fields(adaptive)} if adaptive else {}),
         "phase_counts": _numeric_fields(
             retrieval.get("phase_counts", {}),
             {
@@ -117,6 +151,8 @@ def _trace(batch):
                     "max_query_tokens",
                     "batch_size",
                     "fallback_order",
+                    "resident_reused",
+                    "queue_ms",
                 )
                 if key in reranker
             },

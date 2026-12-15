@@ -14,9 +14,14 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+from incident_desk.knowledge.adaptive import QueryPlan
 from incident_desk.knowledge.embeddings import EmbeddingUnavailable, LocalEmbeddings
 from incident_desk.knowledge.reranker import LocalCrossEncoder, RerankerUnavailable
-from incident_desk.knowledge.retrieval_config import POLICY_VERSION, RetrievalConfig
+from incident_desk.knowledge.retrieval_config import (
+    ADAPTIVE_VERSION,
+    POLICY_VERSION,
+    RetrievalConfig,
+)
 from incident_desk.knowledge.store import tokenize
 from incident_desk.knowledge.vectors import (
     exact_scores,
@@ -522,14 +527,30 @@ class ProjectKnowledgeStore:
                 "WHERE g.project_id=? AND g.generation=? ORDER BY c.id",
                 (project_id, generation),
             ).fetchall()
+            generation_complete = [row["id"] for row in chunk_rows] == manifest["chunk_ids"]
             chunks = [json.loads(row["payload_json"]) for row in chunk_rows]
             phase_started = time.perf_counter()
-            lexical = _lexical(chunks, query)
+            original_count = len(chunks)
+            if config.path_prefix:
+                # Scope both BM25 statistics and vector lookups before scoring.
+                # Match exact path segments so "docs/a" does not include "docs/ab".
+                included = [
+                    i
+                    for i, chunk in enumerate(chunks)
+                    if chunk["path"] == config.path_prefix
+                    or chunk["path"].startswith(config.path_prefix + "/")
+                ]
+                chunk_rows = [chunk_rows[i] for i in included]
+                chunks = [chunks[i] for i in included]
+            plan = QueryPlan(query, config, original_count - len(chunks))
+            if config.adaptive or config.path_prefix:
+                batch["retrieval"]["adaptive"] = plan.trace
+            lexical = _lexical(chunks, plan.query)
             lexical_ms = (time.perf_counter() - phase_started) * 1000
             phase_started = time.perf_counter()
             dense = []
             query_embedding_ms = vector_lookup_ms = exact_scoring_ms = 0.0
-            if mode != "lexical" and (chunks or manifest["chunk_ids"]):
+            if mode != "lexical" and (chunks or not generation_complete):
                 try:
                     if (
                         not manifest["embedding"]["indexed"]
@@ -537,7 +558,7 @@ class ProjectKnowledgeStore:
                     ):
                         raise EmbeddingUnavailable("Generation has no matching embedding index")
                     lookup_started = time.perf_counter()
-                    if [row["id"] for row in chunk_rows] != manifest["chunk_ids"]:
+                    if not generation_complete:
                         raise ValueError("Vector search generation has incomplete chunks")
                     keys = []
                     for row, chunk in zip(chunk_rows, chunks, strict=True):
@@ -649,11 +670,11 @@ class ProjectKnowledgeStore:
             if details:
                 rerank_meta.update(details)
 
-        if config.policy_version != POLICY_VERSION:
+        if config.policy_version not in {POLICY_VERSION, ADAPTIVE_VERSION}:
             degrade(
                 "unsupported_retrieval_policy", "Using base retrieval; frozen policy is unsupported"
             )
-        elif config.reranker == "cross_encoder" and ranked:
+        elif config.reranker == "cross_encoder" and plan.should_rerank(ranked, lookup):
             rerank_started = time.perf_counter()
             try:
                 if config.reranker_fingerprint != self.reranker.fingerprint:
@@ -661,7 +682,10 @@ class ProjectKnowledgeStore:
                         "reranker_fingerprint_mismatch",
                         "Frozen reranker fingerprint is unsupported",
                     )
-                result = self.reranker.score(
+                score = self.reranker.score
+                if plan.active and isinstance(self.reranker, LocalCrossEncoder):
+                    score = self.reranker.score_resident
+                result = score(
                     query,
                     [lookup[identity]["content"] for identity, _ in ranked],
                     **({"cancel_event": cancel_event} if cancel_event is not None else {}),
@@ -693,7 +717,7 @@ class ProjectKnowledgeStore:
                 degrade("reranker_failed", "Using pre-rerank order; local reranker failed")
             rerank_meta["latency_ms"] = round((time.perf_counter() - rerank_started) * 1000, 3)
         elif config.reranker == "cross_encoder":
-            rerank_meta["status"] = "empty_candidates"
+            rerank_meta["status"] = "skipped" if ranked else "empty_candidates"
         after_rows = rows(ranked)
         selection_started = time.perf_counter()
         selected, counts = [], Counter()
@@ -705,7 +729,16 @@ class ProjectKnowledgeStore:
                 if len(selected) == top_k:
                     break
         selected.extend(identity for identity, _ in ranked if identity not in selected)
-        for rank, identity in enumerate(selected[:top_k], 1):
+        selected = selected[:top_k]
+        if not plan.admit(
+            selected,
+            lookup,
+            scores,
+            manifest["embedding"]["fingerprint"],
+            config.reranker_fingerprint,
+        ):
+            selected = []
+        for rank, identity in enumerate(selected, 1):
             chunk = lookup[identity]
             batch["items"].append(
                 {

@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
+from anyio import CancelScope
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -15,6 +16,8 @@ from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Gauge, gen
 from pydantic import Field
 
 from incident_desk.api.contracts import EventPage, ResumeView, RunPage, RunView
+from incident_desk.api.evaluations import create_evaluations_router
+from incident_desk.api.investigations import create_investigations_router
 from incident_desk.api.knowledge import create_knowledge_router
 from incident_desk.api.model_settings import create_model_settings_router
 from incident_desk.api.observations import create_observations_router
@@ -28,6 +31,7 @@ from incident_desk.schemas import RunInput, StrictModel
 from incident_desk.settings import Settings
 from incident_desk.storage import Conflict, NotFound, QueueFull, Repository
 from incident_desk.storage.repository import TERMINAL
+from incident_desk.verification import probe_instant
 
 
 class ResumeInput(StrictModel):
@@ -38,7 +42,7 @@ class ResumeInput(StrictModel):
     decision: Literal["approve", "reject"]
 
 
-def create_app(settings: Settings, repository: Repository | None = None) -> FastAPI:
+def create_app(settings: Settings, repository: Repository | None = None, *, demo=None) -> FastAPI:
     repo = repository or Repository(settings.app_db)
     models = ModelConfigStore(settings)
     projects = ProjectStore(settings.local_dir)
@@ -59,6 +63,10 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
     app.include_router(create_knowledge_router(settings, projects, knowledge))
     app.include_router(create_observations_router(settings, projects))
     app.include_router(create_outcomes_router(settings, repo))
+    app.include_router(create_evaluations_router(settings, repo))
+    app.include_router(create_investigations_router(settings, repo))
+    if demo is not None:
+        app.include_router(demo.router)
 
     @app.middleware("http")
     async def local_boundary(request: Request, call_next):
@@ -76,6 +84,10 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
                 status_code=403, content={"detail": "Cross-site access is not allowed"}
             )
         if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            if demo is not None and not demo.allows_write(request):
+                return JSONResponse(
+                    status_code=403, content={"detail": "This demo only accepts scenario actions"}
+                )
             content_type = request.headers.get("content-type", "").split(";")[0]
             if (
                 request.headers.get("content-length", "0") != "0"
@@ -132,7 +144,9 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
             for item in items
             if item.get("provenance", {}).get("purpose") == "operator_outcome_verification"
         ]
-        checks.sort(key=lambda item: item.get("collected_at", ""), reverse=True)
+        checks.sort(
+            key=lambda item: probe_instant(item) or datetime.min.replace(tzinfo=UTC), reverse=True
+        )
         return {"items": checks[:20]}
 
     @app.post("/api/runs/{run_id}/verify-business")
@@ -176,6 +190,7 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
             sampler = {"status": "unavailable"}
         return {
             "api": "ready",
+            **({"demo": True} if demo is not None else {}),
             "worker": worker_state(),
             "model": {
                 "status": "configured"
@@ -281,7 +296,13 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
     ):
         if not idempotency_key.strip():
             raise HTTPException(422, "Idempotency-Key must not be blank")
+        if demo is not None:
+            demo.validate_submission(body, idempotency_key)
         if body.mode == "live":
+            if body.action_scope is None:
+                body = body.model_copy(
+                    update={"action_scope": "propose" if demo is not None else "read_only"}
+                )
             existing = await repo.find_by_key(idempotency_key)
             if existing:
                 previous = RunInput.model_validate(existing["request"]).model_dump(mode="json")
@@ -346,8 +367,11 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
                     parent["status"] not in TERMINAL
                     or parent["request"]["service_id"] != body.service_id
                     or parent["request"]["mode"] != "live"
+                    or parent["request"].get("project_version") != project.version
                 ):
-                    raise HTTPException(422, "Follow-up requires a finished run of this project")
+                    raise HTTPException(
+                        422, "Follow-up requires a finished run of this project version"
+                    )
         run, _created = await repo.create_run(
             body.model_dump(mode="json"), idempotency_key, max_queued=settings.max_queued_runs
         )
@@ -427,7 +451,12 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
         async def stream():
             nonlocal position
             while not await request.is_disconnected():
-                items = await repo.events(run_id, position, 100)
+                if demo is not None and demo.retired:
+                    return
+                # A browser reload cancels the stream. Let the short sqlite read
+                # release its connection first, without shielding network sends.
+                with CancelScope(shield=True):
+                    items = await repo.events(run_id, position, 100)
                 for item in items:
                     position = item["event_id"]
                     data = json.dumps(item, ensure_ascii=False, separators=(",", ":"))
@@ -436,13 +465,13 @@ def create_app(settings: Settings, repository: Repository | None = None) -> Fast
                     # Requery the durable cursor even after a terminal event; a full batch
                     # must not truncate the backlog, and no in-memory wakeup is required.
                     continue
-                run = await repo.get_run(run_id)
-                if run["status"] in TERMINAL:
-                    # Capture an event committed after the empty read and before this
-                    # terminal read before deciding that the stream is complete.
-                    if await repo.events(run_id, position, 1):
-                        continue
-                    return
+                with CancelScope(shield=True):
+                    run = await repo.get_run(run_id)
+                    if run["status"] in TERMINAL:
+                        # Capture an event committed between the empty and terminal reads.
+                        if await repo.events(run_id, position, 1):
+                            continue
+                        return
                 yield ": keep-alive\n\n"
                 await asyncio.sleep(0.5)
 

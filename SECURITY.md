@@ -10,11 +10,19 @@ Project settings can block cloud diagnosis, restrict HTTPS provider origins, dis
 
 API keys are backend-only versioned files with permissions 600 in directories with permissions 700. They are not encrypted. Old credentials remain available for frozen task versions; clearing the active connection does not erase historical versions. Databases, checkpoints, evidence, receipts, and backups may contain sensitive data and project locations. Backups preserve credentials, exclude downloaded embedding weights and process ownership, and are neither encrypted nor signed. Integrity hashes detect corruption; they do not authenticate an archive's author. Never restore an untrusted archive.
 
+## Reviewed notes, playback and extensions
+
+Approved notes are private local data. A task with memory enabled may send up to three related notes to the configured model. A note can contain information missed by redaction. Expiry, revocation and registration changes prevent future recall. They do not erase earlier prompts, checkpoints, backups or provider copies. Review notes before saving. Event playback reads stored metadata without invoking tools. The downloadable comparison covers public synthetic cases.
+
+The [optional MCP bridge](docs/EXTENSIONS.md) binds a single project to a local stdio process. Its optional external peer is a fixed loopback endpoint. A client that you authorize to submit a diagnosis can incur model charges for its pinned scope and time window. The bridge provides no approval or service mutation tools. Only run trusted clients and local peers. A read-only MCP annotation cannot guarantee another program's behavior.
+
 ## Actions and collection
 
 Collection is limited to registered project paths and bounded local endpoints. Avoid registering files containing secrets as editable configuration. Managed actions use operator-registered arguments and paths, frozen previews, approval digests, and execution-time checks. Approval authorizes a particular action; it cannot guarantee remediation. Treat an uncertain external action result as requiring inspection, not automatic retry. A passing health check is not evidence that all business requests work.
 
-Do not submit credentials, real logs, private source, personal paths, complete runtime state, or backup archives to public issues, pull requests, screenshots, recordings, or CI. `.gitignore` cannot remove information already committed or published. The source distribution includes synthetic examples only; third-party application source and private integration patches require separate authorization and are not part of the public release.
+New live API submissions default to read-only. Explicit proposal scope requires an observed runtime reference. A configuration edit must also cite the registered, editable snapshot with the matching path and file hash. Historical pending actions created before these fields existed keep their original approval flow. Review the preview before approving any action.
+
+Do not submit credentials, real logs, private source, personal paths, complete runtime state, or backup archives to public issues, pull requests, screenshots, recordings, or CI. `.gitignore` cannot remove information already committed or published. The source distribution includes synthetic examples only. Third-party application source and private integration patches require separate authorization and are outside the public release.
 
 ## Report a vulnerability
 

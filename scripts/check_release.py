@@ -111,6 +111,10 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
             assert "incidentdesk_queue_capacity 100.0" in metrics
             assert "incidentdesk_worker_ready 1.0" in metrics
             assert readiness["worker"]["capacity"] == 2
+            skills = json.loads(request("/api/skills"))["items"]
+            assert len(skills) == 7 and all(item["version"] for item in skills)
+            benchmark = json.loads(request("/api/evaluations/benchmark"))
+            assert benchmark["gate"]["passed"] and benchmark["scope"] == "synthetic_policy_only"
             reranker = json.loads(run([cli, "reranker", "status"]))
             assert reranker["download_required"] and reranker["local_only"]
             project = root / "example-project"
@@ -184,6 +188,9 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
                     break
                 time.sleep(0.3)
             assert status == "SUCCEEDED", runs
+            run_id = json.loads(request("/api/runs"))["items"][0]["id"]
+            assert json.loads(request(f"/api/runs/{run_id}/investigation"))["strategy"] == "agent"
+            assert json.loads(request(f"/api/runs/{run_id}/evaluation"))["trace"]
         finally:
             run([cli, "stop"])
         stopped = json.loads(run([cli, "status"]))
@@ -207,6 +214,7 @@ def check(wheel: Path, constraints: Path | None = None, offline: bool = False) -
             "clean_install": True,
             "unrelated_cwd": True,
             "bundled_ui_and_assets": True,
+            "policy_gate_and_task_playback": True,
             "new_project_registration": True,
             "knowledge_index_and_search": True,
             "reranker_missing_model_falls_back": True,

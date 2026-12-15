@@ -1,12 +1,15 @@
 """Explicit local knowledge indexing and retrieval; no model download or LLM calls."""
 
 import asyncio
+import threading
 
+from anyio import CancelScope
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from incident_desk.knowledge.project_store import KnowledgeIndexBusy, ProjectKnowledgeStore
 from incident_desk.knowledge.retrieval_config import RetrievalConfig
+from incident_desk.process_identity import finish_cleanup
 from incident_desk.projects import ProjectNotFound, ProjectStore
 
 
@@ -108,13 +111,39 @@ def create_knowledge_router(settings, projects=None, knowledge=None):
                 raise HTTPException(
                     422, "Final result count exceeds the rerank candidate budget"
                 ) from None
-        return await asyncio.to_thread(
-            knowledge.search,
-            project_id,
-            generation,
-            body.query,
-            mode=body.mode,
-            retrieval_config=config,
+        cancelled = threading.Event()
+        work = asyncio.create_task(
+            asyncio.to_thread(
+                knowledge.search,
+                project_id,
+                generation,
+                body.query,
+                mode=body.mode,
+                retrieval_config=config,
+                cancel_event=cancelled,
+            )
         )
+        try:
+            # HTTP disconnects do not always cancel the ASGI task. A bounded
+            # poll lets the child release its slot when the operator leaves.
+            while not work.done():
+                done, _ = await asyncio.wait({work}, timeout=0.2)
+                if not done and await request.is_disconnected():
+                    cancelled.set()
+                    await finish_cleanup(work)
+                    raise HTTPException(499, "Knowledge search disconnected")
+            batch = work.result()
+            if config.adaptive or config.path_prefix:
+                # Keep the diagnostic ranking, but expose text only through admitted
+                # items. Rejected candidates must not leak through trial search.
+                for stage in batch["retrieval"].get("candidates", {}).values():
+                    for row in stage:
+                        row.pop("content", None)
+            return batch
+        except asyncio.CancelledError:
+            cancelled.set()
+            with CancelScope(shield=True):
+                await finish_cleanup(work)
+            raise
 
     return router

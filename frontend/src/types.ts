@@ -1,5 +1,9 @@
 export type RunStatus = 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
 export interface RunInput {
+  strategy?: 'adaptive' | 'fixed' | 'agent';
+  action_scope?: 'read_only' | 'propose' | null;
+  skill_id?: string;
+  use_memory?: boolean;
   question: string;
   mode?: 'live' | 'fixture';
   service_id: string;
@@ -114,6 +118,9 @@ export interface ProjectProfile {
   business_probe?: BusinessProbeProfile | null;
 }
 export interface RetrievalConfig {
+  adaptive?: boolean;
+  path_prefix?: string | null;
+  min_evidence_coverage?: number;
   candidate_n: number; rerank_top_n: number; top_k: number; reranker: 'off' | 'cross_encoder';
   policy_version?: string; reranker_fingerprint?: string;
 }
@@ -131,7 +138,14 @@ export interface EvidenceBatch {
     requested_mode: string; effective_mode: string; latency_ms?: number;
     config?: RetrievalConfig; phase_counts?: Record<string, number>;
     stage_timings_ms?: Record<string, number>;
-    reranker?: { requested: string; effective: string; status: string; error?: { code?: string; message?: string } | null; pair_count?: number; latency_ms?: number };
+    adaptive?: {
+      enabled: boolean; policy?: string; filtered_chunks: number; rewritten: boolean;
+      rerank_reason: string; coverage: number; threshold: number; abstained: boolean; reason: string;
+    };
+    reranker?: {
+      requested: string; effective: string; status: string; error?: { code?: string; message?: string } | null;
+      pair_count?: number; latency_ms?: number; resident_reused?: boolean; queue_ms?: number;
+    };
     hits?: { id: string; rank: number; scores: Record<string, number> }[];
   };
   error?: { code?: string; message?: string } | string | null;
@@ -166,9 +180,21 @@ export interface ModelTest {
   model_calls: number; known_cost_cny: number; unreconciled_reservations_cny: number; error_type?: string; message: string;
 }
 export interface Readiness {
+  demo?: boolean;
   api: 'ready'; worker: { status: 'ready' | 'stale' | 'stopping' | 'unavailable'; pid?: number; at?: string; age_seconds?: number; mode?: 'live' | 'offline'; capacity?: number; active_count?: number; queued_count?: number; waiting_approval_count?: number };
   sampler?: { status: 'ready' | 'degraded' | 'error' | 'idle' | 'stale' | 'unavailable'; counts?: Record<string, number>; age_seconds?: number };
   model: { status: 'configured' | 'unconfigured'; active_version?: number; note: string }; projects: number;
+}
+export interface DemoSession {
+  enabled: true;
+  session_id: string;
+  project_id: string;
+  project_name: string;
+  question: string;
+  health_status: number | null;
+  business_ok: boolean | null;
+  distance: number | null;
+  expected_distance: number;
 }
 export interface OutcomeInput {
   diagnosis_assessment: 'confirmed' | 'rejected' | 'inconclusive'; diagnosis_reason: string;

@@ -48,6 +48,7 @@ class CustomBuildHook(BuildHookInterface):
                     "data/knowledge": tuple(f"kb-{index:03}.md" for index in range(1, 9)),
                     "data/fixtures/dev": tuple(f"dev-{index:03}.json" for index in range(1, 9)),
                     "evals/dev": tuple(f"dev-{index:03}.json" for index in range(1, 9)),
+                    "evals/policy-v1": ("cases.json",),
                 }
                 for directory, patterns in selected.items():
                     source = root / directory

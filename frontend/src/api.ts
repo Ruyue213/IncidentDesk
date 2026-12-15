@@ -1,5 +1,5 @@
 import type {
-  ApprovalPayload, BusinessEvent, EvidenceBatch, EvidenceSnapshot, Incident, KnowledgeStatus, ModelInput, ModelSettings, ModelTest, Operation, Outcome, OutcomeAggregate, OutcomeInput, ProjectInput, ProjectProbe, ProjectProfile, Readiness, Run, RunInput,
+  ApprovalPayload, BusinessEvent, DemoSession, EvidenceBatch, EvidenceSnapshot, Incident, KnowledgeStatus, ModelInput, ModelSettings, ModelTest, Operation, Outcome, OutcomeAggregate, OutcomeInput, ProjectInput, ProjectProbe, ProjectProfile, Readiness, Run, RunInput,
 } from './types.ts';
 
 export class ApiError extends Error {
@@ -22,6 +22,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 const runPath = (id: string) => `/api/runs/${encodeURIComponent(id)}`;
 export const api = {
+  demoSession: () => request<DemoSession>('/api/demo'),
+  resetDemo: (session_id: string) => request<DemoSession>('/api/demo/reset', {
+    method: 'POST', body: JSON.stringify({ session_id }),
+  }),
   health: (signal?: AbortSignal) => request<{ status: string }>('/health', { signal }),
   readiness: () => request<Readiness>('/api/readiness'),
   incidents: () => request<{ items: Incident[] }>('/api/incidents'),
@@ -30,7 +34,7 @@ export const api = {
   probeProject: (id: string) => request<ProjectProbe>(`/api/projects/${encodeURIComponent(id)}/probe`, { method: 'POST' }),
   knowledge: (id: string) => request<KnowledgeStatus>(`/api/projects/${encodeURIComponent(id)}/knowledge`),
   indexKnowledge: (id: string, version: number) => request<{ generation: string; chunks: number }>(`/api/projects/${encodeURIComponent(id)}/knowledge/index`, { method: 'POST', body: JSON.stringify({ project_version: version, embed: true }) }),
-  searchKnowledge: (id: string, generation: string, query: string, mode: string, version?: number) => request<EvidenceBatch>(`/api/projects/${encodeURIComponent(id)}/knowledge/search`, { method: 'POST', body: JSON.stringify({ generation, query, mode, ...(version ? { project_version: version } : {}) }) }),
+  searchKnowledge: (id: string, generation: string, query: string, mode: string, version?: number, signal?: AbortSignal) => request<EvidenceBatch>(`/api/projects/${encodeURIComponent(id)}/knowledge/search`, { method: 'POST', signal, body: JSON.stringify({ generation, query, mode, ...(version ? { project_version: version } : {}) }) }),
   sampleProject: (id: string) => request<Record<string, unknown>>(`/api/projects/${encodeURIComponent(id)}/sample`, { method: 'POST' }),
   observations: (id: string, version: number, start: string, end: string) => request<EvidenceBatch>(`/api/projects/${encodeURIComponent(id)}/observations?${new URLSearchParams({ version: String(version), start, end, limit: '100' })}`),
   businessProbe: (id: string) => request<EvidenceBatch>(`/api/projects/${encodeURIComponent(id)}/probe-business`, { method: 'POST' }),

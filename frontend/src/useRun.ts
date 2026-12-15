@@ -8,14 +8,22 @@ export type Connection = 'connecting' | 'live' | 'reconnecting' | 'complete' | '
 export function useRun(id: string | null, onUpdate: (run: Run) => void) {
   const [run, setRun] = useState<Run | null>(null);
   const [events, setEvents] = useState<BusinessEvent[]>([]);
+  const [liveEvent, setLiveEvent] = useState<number | null>(null);
   const [connection, setConnection] = useState<Connection>('idle');
   const [error, setError] = useState('');
   const updateRef = useRef(onUpdate);
   updateRef.current = onUpdate;
   const refreshRef = useRef<() => Promise<void>>(async () => {});
 
+  // Switching views after a live update must not animate a historical event again.
   useEffect(() => {
-    setRun(null); setEvents([]); setError('');
+    if (liveEvent === null) return;
+    const timer = window.setTimeout(() => setLiveEvent(null), 240);
+    return () => window.clearTimeout(timer);
+  }, [liveEvent]);
+
+  useEffect(() => {
+    setRun(null); setEvents([]); setLiveEvent(null); setError('');
     if (!id) { setConnection('idle'); refreshRef.current = async () => {}; return; }
     const runId = id;
     const abort = new AbortController();
@@ -111,6 +119,7 @@ export function useRun(id: string | null, onUpdate: (run: Run) => void) {
             if (stopped) return;
             try {
               const event = JSON.parse((message as MessageEvent<string>).data) as BusinessEvent;
+              if (event.run_id === runId && event.event_id > cache.cursor) setLiveEvent(event.event_id);
               acceptEvents([event]);
               void refreshRun();
             } catch { scheduleReconnect(); }
@@ -125,5 +134,5 @@ export function useRun(id: string | null, onUpdate: (run: Run) => void) {
   }, [id]);
 
   const refresh = useCallback(async () => { await refreshRef.current(); }, []);
-  return { run, events, connection, error, refresh };
+  return { run, events, liveEvent, connection, error, refresh };
 }

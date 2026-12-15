@@ -1,6 +1,18 @@
 import type { CSSProperties } from 'react';
 
 const paths = {
+  pulse: 'M2 13h5l3-9 4 16 3-10 2 3h3',
+  play: 'M7 4.8a1 1 0 0 1 1.5-.85l12 7.2a1 1 0 0 1 0 1.7l-12 7.2a1 1 0 0 1-1.5-.85Z',
+  screen: 'M3 4h18v13H3zM8 21h8M12 17v4',
+  shrink: 'M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5',
+  route: 'M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12 14a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 5h7a3.5 3.5 0 0 1 0 7H8a3.5 3.5 0 0 0 0 7h7',
+  shield: 'M12 2 3.5 5.5V11c0 5.5 4 8.8 8.5 11 4.5-2.2 8.5-5.5 8.5-11V5.5L12 2ZM8.5 12l2.5 2.5L16 9.5',
+  layers: 'm12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5',
+  search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Zm-2 4.5 6 6',
+  sliders: 'M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zm4 10h4v6h-4z',
+  warning: 'M10.3 4.5a2 2 0 0 1 3.4 0L22 19a1.4 1.4 0 0 1-1.2 2H3.2a1.4 1.4 0 0 1-1.2-2zM12 10v4m0 3v.1',
+  history: 'M3 11a9 9 0 1 1 2.1 6.9M3 5v6h6m3-4v5l3 2',
+  server: 'M3 4h18v6H3zM3 14h18v6H3zM7 7h.1M7 17h.1',
   plus: 'M12 5v14M5 12h14',
   refresh: 'M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17',
   arrow: 'M5 12h14M13 6l6 6-6 6',

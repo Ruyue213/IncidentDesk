@@ -1,0 +1,37 @@
+{
+  "version": "policy-v1",
+  "routes": [
+    {"id":"S01","title":"健康检查与注册业务请求均通过","signals":{"health_ok":true,"business_ok":true,"process_running":true},"expected":"fast"},
+    {"id":"S02","title":"找不到监听进程，健康与业务请求都失败","signals":{"health_ok":false,"process_running":false,"business_ok":false},"expected":"fast"},
+    {"id":"S03","title":"未登记进程探针，两次接口检查均通过","signals":{"health_ok":true,"business_ok":true,"process_running":null},"expected":"fast"},
+    {"id":"S04","title":"服务进程已停止且健康请求失败，业务端无响应","signals":{"health_ok":false,"process_running":false,"business_ok":null},"expected":"fast"},
+    {"id":"S05","title":"健康接口通过，自距离断言失败","signals":{"health_ok":true,"business_ok":false,"process_running":true},"expected":"investigate"},
+    {"id":"S06","title":"两个探针都通过，但用户报告延迟上升","signals":{"health_ok":true,"business_ok":true,"performance":true},"expected":"investigate"},
+    {"id":"S07","title":"只有健康探针通过，缺少业务数据","signals":{"health_ok":true,"business_ok":null},"expected":"investigate"},
+    {"id":"S08","title":"健康请求失败，服务进程仍在运行","signals":{"health_ok":false,"process_running":true,"business_ok":false},"expected":"investigate"},
+    {"id":"S09","title":"接口都正常，日志和历史指标冲突","signals":{"health_ok":true,"business_ok":true,"conflict":true},"expected":"investigate"},
+    {"id":"S10","title":"进程疑似退出，其他实例的业务请求通过","signals":{"health_ok":false,"process_running":false,"business_ok":true,"conflict":true},"expected":"investigate"},
+    {"id":"S11","title":"服务停止且请求重启，需先核对目标","signals":{"health_ok":false,"process_running":false,"business_ok":false,"action_requested":true},"expected":"investigate"},
+    {"id":"S12","title":"探针正常但收到变更申请","signals":{"health_ok":true,"business_ok":true,"action_requested":true},"expected":"investigate"},
+    {"id":"S13","title":"采集尚未开始，可继续取证","signals":{},"expected":"investigate"},
+    {"id":"S14","title":"所有数据源均未能返回且无法补查","signals":{"health_ok":null,"business_ok":null,"exhausted":true},"expected":"insufficient"},
+    {"id":"S15","title":"进程存活，业务断言失败，已无可用数据源","signals":{"health_ok":true,"business_ok":false,"process_running":true,"exhausted":true},"expected":"insufficient"},
+    {"id":"S16","title":"缺少可比较的历史性能样本且无法补采","signals":{"health_ok":true,"business_ok":true,"performance":true,"exhausted":true},"expected":"insufficient"},
+    {"id":"S17","title":"冲突未解，无法继续校验来源","signals":{"health_ok":true,"business_ok":true,"conflict":true,"exhausted":true},"expected":"insufficient"},
+    {"id":"S18","title":"健康请求失败，缺少进程身份且不能补查","signals":{"health_ok":false,"business_ok":false,"process_running":null,"exhausted":true},"expected":"insufficient"}
+  ],
+  "claims": [
+    {"id":"Q01","kind":"时间","text":"08:01 收到排队告警","quotes":["08:01 收到排队告警"],"expected_flag":false},
+    {"id":"Q02","kind":"时间","text":"05:00 收到排队告警","quotes":["08:01 收到排队告警"],"expected_flag":true},
+    {"id":"Q03","kind":"单位","text":"延迟为 120ms","quotes":["延迟为 120ms"],"expected_flag":false},
+    {"id":"Q04","kind":"单位","text":"延迟为 120s","quotes":["延迟为 120ms"],"expected_flag":true},
+    {"id":"Q05","kind":"数值","text":"连接池上限为 8","quotes":["连接池上限为 8"],"expected_flag":false},
+    {"id":"Q06","kind":"数值","text":"连接池上限为 80","quotes":["连接池上限为 8"],"expected_flag":true},
+    {"id":"Q07","kind":"实例","text":"实例 a 连接超时","quotes":["实例 a 连接超时"],"expected_flag":false},
+    {"id":"Q08","kind":"实例","text":"实例 b 连接超时","quotes":["实例 a 连接超时"],"expected_flag":true},
+    {"id":"Q09","kind":"百分比","text":"错误率升至 2.5%","quotes":["错误率升至 2.5%"],"expected_flag":false},
+    {"id":"Q10","kind":"百分比","text":"错误率升至 25%","quotes":["错误率升至 2.5%"],"expected_flag":true},
+    {"id":"Q11","kind":"多来源","text":"请求耗时 180ms，错误率 3%","quotes":["请求耗时 180ms","错误率 3%"],"expected_flag":false},
+    {"id":"Q12","kind":"多来源","text":"请求耗时 180ms，错误率 9%","quotes":["请求耗时 180ms","错误率 3%"],"expected_flag":true}
+  ]
+}

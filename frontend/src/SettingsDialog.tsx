@@ -23,6 +23,9 @@ function ProjectEditor({ project, onSaved }: { project: ProjectProfile | null; o
   const [rerankN, setRerankN] = useState(project?.retrieval_config?.rerank_top_n ?? 20);
   const [topK, setTopK] = useState(project?.retrieval_config?.top_k ?? 5);
   const [reranker, setReranker] = useState(project?.retrieval_config?.reranker ?? 'off');
+  const [adaptive, setAdaptive] = useState(project?.retrieval_config?.adaptive ?? false);
+  const [prefix, setPrefix] = useState(project?.retrieval_config?.path_prefix ?? '');
+  const [coverage, setCoverage] = useState(String(project?.retrieval_config?.min_evidence_coverage ?? 0.34));
   const [cloudMode, setCloudMode] = useState(project?.cloud_policy?.mode ?? 'redacted');
   const [cloudOrigins, setCloudOrigins] = useState(project?.cloud_policy?.allowed_origins.join('\n') || 'https://api.deepseek.com');
   const [allowSource, setAllowSource] = useState(project?.cloud_policy?.allow_source_code !== false);
@@ -45,10 +48,20 @@ function ProjectEditor({ project, onSaved }: { project: ProjectProfile | null; o
     try {
       const startArgv: unknown = JSON.parse(argv);
       if (topK > rerankN || rerankN > 2 * candidateN) throw new Error('最终片段数须不大于重排候选数；重排候选数须不大于每路候选数的两倍。');
+      const path = prefix.trim().replace(/\/$/, '');
+      if (prefix.trim() && (/[\\:\p{C}]/u.test(path) || path.split('/').some(part => !part || part === '.' || part === '..'))) {
+        throw new Error('检索范围须为索引内的相对路径，例如 docs/runbooks。不能填写绝对路径或上级目录。');
+      }
       if (!Array.isArray(startArgv) || !startArgv.every((part) => typeof part === 'string')) throw new Error('启动参数必须为 JSON 字符串数组，例如 ["python", "app.py"]。');
       const body: ProjectInput = { id: id.trim(), name: name.trim(), root: root.trim(), log_files: lines(logs), config_files: lines(configs), start_argv: startArgv,
         knowledge_paths: lines(knowledgePaths), retrieval_mode: retrievalMode, history_enabled: historyEnabled,
-        retrieval_config: { ...project?.retrieval_config, candidate_n: candidateN, rerank_top_n: rerankN, top_k: topK, reranker },
+        retrieval_config: {
+          ...project?.retrieval_config, candidate_n: candidateN, rerank_top_n: rerankN, top_k: topK, reranker,
+          adaptive: adaptive || undefined, path_prefix: path || undefined,
+          min_evidence_coverage: adaptive ? Number(coverage) : undefined,
+          // The server binds the current policy to each saved project version.
+          policy_version: project?.retrieval_config?.policy_version === 'retrieval-v3' ? undefined : project?.retrieval_config?.policy_version,
+        },
         cloud_policy: { mode: cloudMode, allowed_origins: lines(cloudOrigins), allow_source_code: allowSource, redact_literals: lines(redactLiterals) },
         business_probe: businessProbe.trim() ? JSON.parse(businessProbe) : null,
         health_url: health.trim() || null, metrics_url: metrics.trim() || null, stats_url: stats.trim() || null,
@@ -77,7 +90,23 @@ function ProjectEditor({ project, onSaved }: { project: ProjectProfile | null; o
     <label>知识检索方式<select aria-label="知识检索方式" value={retrievalMode} onChange={(event) => setRetrievalMode(event.target.value as typeof retrievalMode)}><option value="hybrid">混合 · BM25 + 向量 + RRF</option><option value="lexical">词法 · BM25</option><option value="dense">向量 · 语义检索</option></select></label>
     <div className={s.timeFields}><label>每路召回候选数<input aria-label="每路召回候选数" type="number" min={5} max={100} required value={candidateN} onChange={(event) => setCandidateN(Number(event.target.value))} /></label><label>送入重排的 Top N<input aria-label="重排候选数" type="number" min={1} max={100} required value={rerankN} onChange={(event) => setRerankN(Number(event.target.value))} /></label></div>
     <div className={s.timeFields}><label>最终返回的 Top K<input aria-label="最终片段数" type="number" min={1} max={10} required value={topK} onChange={(event) => setTopK(Number(event.target.value))} /></label><label>候选重排<select aria-label="候选重排" value={reranker} onChange={(event) => setReranker(event.target.value as typeof reranker)}><option value="off">关闭 · 使用召回融合排名</option><option value="cross_encoder">本机 Cross-Encoder · 逐对语义打分</option></select></label></div>
-    <p className={s.muted}>新任务冻结这些数量与模型版本。重排只处理已召回片段；未安装模型、忙碌或超时会明确回退到原排名。可在下方试检索中核对实际执行方式。</p>
+    <label className={s.checkboxCard}>
+      <input type="checkbox" aria-label="自适应检索" checked={adaptive} onChange={event => setAdaptive(event.target.checked)} />
+      <span><strong>自适应检索</strong>
+        <small>按运维术语扩展词法查询。证据不足时返回空结果，避免把弱相关片段当作依据。{reranker === 'cross_encoder' && '候选难以区分时才调用重排模型，连续检索会复用本机模型。'}</small>
+      </span>
+    </label>
+    <div className={adaptive ? s.timeFields : undefined}>
+      <label>检索范围（可选）
+        <input aria-label="检索范围" value={prefix} maxLength={512} onChange={event => setPrefix(event.target.value)} placeholder="docs/runbooks" />
+        <small>只搜索索引内的相对目录或文件，留空搜索全部已登记文档。</small>
+      </label>
+      {adaptive && <label>最低概念覆盖率（0–1）
+        <input aria-label="最低概念覆盖率" type="number" required min={0} max={1} step="any" value={coverage} onChange={event => setCoverage(event.target.value)} />
+        <small>单个片段匹配查询概念的比例。默认 0.34。低于阈值时，充分的语义匹配仍可通过。</small>
+      </label>}
+    </div>
+    <p className={s.muted}>保存后请在下方为新版本建立索引并试检索。新任务冻结检索策略与模型版本。模型缺失、忙碌或超时时，系统会沿用原排名并记录原因。</p>
     <details className={s.advancedSettings}><summary>云端数据发送规则</summary>
       <label>该项目的云端诊断<select aria-label="云端诊断策略" value={cloudMode} onChange={(event) => setCloudMode(event.target.value as typeof cloudMode)}><option value="redacted">允许规则脱敏后发送</option><option value="deny">禁止发送 · 仅使用本机采集与知识检查</option></select></label>
       <label>允许的模型来源（每行一个 HTTPS 来源）<textarea aria-label="允许的模型来源" value={cloudOrigins} onChange={(event) => setCloudOrigins(event.target.value)} rows={2} placeholder="https://api.deepseek.com" /></label>
